@@ -3,16 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../data/models/link_item.dart';
 import '../../../data/models/folder.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
 import '../../widgets/link_card.dart';
 import '../../widgets/empty_state.dart';
-import '../save_link/save_link_sheet.dart';
 import '../folders/add_folder_sheet.dart';
+import '../image_viewer_screen.dart';
 import '../settings/settings_screen.dart';
 import 'link_context_menu.dart';
 import 'folder_reorder_sheet.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/folder_utils.dart';
 
 // 정렬 모드
 enum FolderSortMode { custom, alphabetical }
@@ -36,6 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final folders = ref.watch(foldersProvider);
     final sortMode = ref.watch(folderSortModeProvider);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     // 정렬된 폴더 목록
     List<Folder> sortedFolders = List.from(folders);
@@ -43,35 +46,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       sortedFolders.sort((a, b) => a.name.compareTo(b.name));
     }
 
-    // 선택된 폴더의 링크
+    final linkSortMode = ref.watch(linkSortModeProvider);
+    
+    // 선택된 폴더의 링크 (정렬 + 즐겨찾기 상단 고정)
     List<LinkItem> displayLinks = _selectedFolderId != null
-        ? allLinks.where((l) => l.folderId == _selectedFolderId).toList()
+        ? _sortLinks(allLinks.where((l) => l.folderId == _selectedFolderId).toList(), linkSortMode)
         : [];
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor, // 테마의 배경색 사용 (iOS 시스템 회색)
       appBar: AppBar(
-        title: const Text('링크드롭'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 20,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const SettingsScreen()),
-              );
-            },
+          GestureDetector(
+            onTap: () => _showSettingsSheet(context),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              child: _ToggleIcon(color: isDark ? Colors.white : Colors.black),
+            ),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: _selectedFolderId == null
           ? _buildFolderList(context, sortedFolders, sortMode)
           : _buildFolderDetail(context, displayLinks),
-      floatingActionButton: _selectedFolderId != null
-          ? FloatingActionButton(
-              onPressed: () => _showAddLinkSheet(context),
-              child: const Icon(Icons.add),
-            )
-          : null,
     );
   }
 
@@ -87,14 +91,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Row(
             children: [
               Text(
-                '${folders.length}개의 폴더',
+                S.of(context).nFolders(folders.length),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.6),
                 ),
               ),
               const Spacer(),
               _SortButton(
-                label: '가나다순',
+                label: S.of(context).alphabetical,
                 isSelected: sortMode == FolderSortMode.alphabetical,
                 onTap: () {
                   ref.read(folderSortModeProvider.notifier).state = FolderSortMode.alphabetical;
@@ -102,7 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(width: 4),
               _SortButton(
-                label: '사용자 지정',
+                label: S.of(context).custom,
                 isSelected: sortMode == FolderSortMode.custom,
                 trailing: const Text(' ✏️', style: TextStyle(fontSize: 12)),
                 onTap: () {
@@ -197,13 +201,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      folder.name,
+                      folderDisplayName(folder, context),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      '${links.length}개의 링크',
+                      S.of(context).nLinks(links.length),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.6),
                       ),
@@ -220,24 +224,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: links.isEmpty
               ? EmptyState(
                   icon: Icons.link_off,
-                  title: '링크가 없습니다',
-                  subtitle: '이 폴더에 링크를 추가해보세요',
+                  title: S.of(context).noLinks,
+                  subtitle: S.of(context).noLinksSubtitle,
                 )
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: links.length,
                   itemBuilder: (context, index) {
                     final link = links[index];
-                    return LinkCard(
-                      link: link,
-                      onTap: () => _openLink(link),
-                      onLongPress: () => _showContextMenu(context, link),
-                    );
+                    return _buildDismissibleLink(link);
                   },
                 ),
         ),
       ],
     );
+  }
+
+  Widget _buildDismissibleLink(LinkItem link) {
+    return Dismissible(
+      key: ValueKey(link.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFF3B30),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.delete_outline, color: Colors.white, size: 24),
+      ),
+      onDismissed: (_) {
+        final notifier = ref.read(linksProvider.notifier);
+        final deletedText = S.of(context).linkDeleted;
+        final undoText = S.of(context).undo;
+        notifier.deleteLink(link.id);
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(deletedText),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: undoText,
+                onPressed: () => notifier.undoDelete(),
+              ),
+            ),
+          );
+      },
+      child: LinkCard(
+        link: link,
+        onTap: () => _openLink(link),
+        onLongPress: () => _showContextMenu(context, link),
+      ),
+    );
+  }
+
+  List<LinkItem> _sortLinks(List<LinkItem> links, LinkSortMode mode) {
+    final sorted = List<LinkItem>.from(links);
+    switch (mode) {
+      case LinkSortMode.newest:
+        sorted.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case LinkSortMode.oldest:
+        sorted.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      case LinkSortMode.byName:
+        sorted.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    }
+    sorted.sort((a, b) {
+      if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
+      return 0;
+    });
+    return sorted;
   }
 
   void _showFolderReorderSheet(BuildContext context) {
@@ -249,10 +307,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _showSettingsSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const SettingsSheet(),
+    );
+  }
+
   Future<void> _openLink(LinkItem link) async {
-    final uri = Uri.parse(link.url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (link.isImage) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ImageViewer(imageUrl: link.url),
+        ),
+      );
+      return;
+    }
+    
+    try {
+      final uri = Uri.parse(link.url);
+      if ((uri.scheme == 'http' || uri.scheme == 'https') &&
+          await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(S.of(context).cannotOpenUrl),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Error opening link: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(S.of(context).cannotOpenUrl),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -261,15 +360,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => LinkContextMenu(link: link),
-    );
-  }
-
-  void _showAddLinkSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => SaveLinkSheet(initialFolderId: _selectedFolderId),
     );
   }
 
@@ -308,15 +398,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('수정'),
+                title: Text(S.of(context).edit),
                 onTap: () {
                   Navigator.pop(context);
                   _showEditFolderSheet(context, folder);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text('삭제', style: TextStyle(color: Colors.red)),
+                leading: Icon(
+                  Icons.delete_outline, 
+                  color: theme.colorScheme.error, // iOS 삭제 색상 사용
+                ),
+                title: Text(
+                  S.of(context).delete, 
+                  style: TextStyle(
+                    color: theme.colorScheme.error, // iOS 삭제 색상 사용
+                    fontSize: 17, // iOS 기본 텍스트 크기
+                  ),
+                ),
+                minVerticalPadding: 16, // 충분한 히트 영역
                 onTap: () {
                   Navigator.pop(context);
                   _confirmDeleteFolder(context, folder);
@@ -340,21 +440,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _confirmDeleteFolder(BuildContext context, Folder folder) {
+    final theme = Theme.of(context);
     final linkCount = ref.read(linksProvider).where((l) => l.folderId == folder.id).length;
     
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('폴더 삭제'),
+        title: Text(S.of(context).deleteFolder),
         content: Text(
           linkCount > 0
-              ? '이 폴더를 삭제하면 $linkCount개의 링크도 함께 삭제됩니다.\n정말 삭제하시겠습니까?'
-              : '이 폴더를 삭제하시겠습니까?',
+              ? S.of(context).deleteFolderConfirm(linkCount)
+              : S.of(context).deleteFolderConfirmEmpty,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소'),
+            child: Text(
+              S.of(context).cancel,
+              style: TextStyle(fontSize: 17), // iOS 기본 텍스트 크기
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -365,14 +469,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ref.read(foldersProvider.notifier).deleteFolder(folder.id);
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('폴더가 삭제되었습니다'),
+                SnackBar(
+                  content: Text(S.of(context).folderDeleted),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('삭제'),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.error, // iOS 삭제 색상
+            ),
+            child: Text(
+              S.of(context).delete,
+              style: const TextStyle(
+                fontSize: 17, // iOS 기본 텍스트 크기
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -453,6 +565,7 @@ class _FolderListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final folderColor = Color(folder.colorValue);
+
     final isDark = theme.brightness == Brightness.dark;
 
     return GestureDetector(
@@ -460,9 +573,9 @@ class _FolderListItem extends StatelessWidget {
       onLongPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), // 최소 44pt 히트 영역
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+          color: isDark ? theme.cardTheme.color : Colors.white,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -486,14 +599,14 @@ class _FolderListItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    folder.name,
+                    folderDisplayName(folder, context),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '$linkCount개의 링크',
+                    S.of(context).nLinks(linkCount),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.5),
                     ),
@@ -522,19 +635,19 @@ class _AddFolderButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final buttonColor = isDark ? Colors.white : Colors.black;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: theme.colorScheme.primary.withOpacity(0.3),
+            color: buttonColor.withOpacity(isDark ? 0.3 : 0.6),
             width: 1.5,
-            style: BorderStyle.solid,
           ),
         ),
         child: Row(
@@ -542,18 +655,69 @@ class _AddFolderButton extends StatelessWidget {
           children: [
             Icon(
               Icons.add,
-              color: theme.colorScheme.primary,
+              color: buttonColor,
               size: 22,
             ),
             const SizedBox(width: 8),
             Text(
-              '폴더 추가',
+              S.of(context).addFolder,
               style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
+                color: buttonColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 토글 스위치 두 개 모양의 설정 아이콘
+class _ToggleIcon extends StatelessWidget {
+  final Color color;
+  const _ToggleIcon({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 20,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // 상단 토글 (오른쪽 ON)
+          _buildToggle(isOn: true),
+          const SizedBox(height: 3),
+          // 하단 토글 (왼쪽 OFF)
+          _buildToggle(isOn: false),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToggle({required bool isOn}) {
+    const double height = 8.0;
+    const double width = 16.0;
+    const double knobSize = 6.0;
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 2),
+        color: color.withOpacity(0.25),
+      ),
+      child: Align(
+        alignment: isOn ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          width: knobSize,
+          height: knobSize,
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+          ),
         ),
       ),
     );

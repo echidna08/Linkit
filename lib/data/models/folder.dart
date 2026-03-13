@@ -22,6 +22,9 @@ class Folder extends HiveObject {
   @HiveField(5)
   final DateTime createdAt;
 
+  @HiveField(6)
+  int? secondColorValue;
+
   Folder({
     required this.id,
     required this.name,
@@ -29,6 +32,7 @@ class Folder extends HiveObject {
     required this.colorValue,
     required this.order,
     required this.createdAt,
+    this.secondColorValue,
   });
 
   Folder copyWith({
@@ -38,6 +42,7 @@ class Folder extends HiveObject {
     int? colorValue,
     int? order,
     DateTime? createdAt,
+    int? secondColorValue,
   }) {
     return Folder(
       id: id ?? this.id,
@@ -46,6 +51,7 @@ class Folder extends HiveObject {
       colorValue: colorValue ?? this.colorValue,
       order: order ?? this.order,
       createdAt: createdAt ?? this.createdAt,
+      secondColorValue: secondColorValue ?? this.secondColorValue,
     );
   }
 }

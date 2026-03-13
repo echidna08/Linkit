@@ -46,6 +46,34 @@ class FoldersNotifier extends StateNotifier<List<Folder>> {
     state = _repository.getAllFolders();
   }
 
+  Future<void> addFolderWithId({
+    required String id,
+    required String name,
+    String? iconName,
+    int? colorValue,
+  }) async {
+    if (_repository.getFolderById(id) != null) return;
+    
+    final folder = Folder(
+      id: id,
+      name: name,
+      iconName: iconName ?? 'folder',
+      colorValue: colorValue ?? 0xFF8E8E93,
+      order: _repository.getNextOrder(),
+      createdAt: DateTime.now(),
+    );
+    
+    await _repository.addFolder(folder);
+    state = _repository.getAllFolders();
+  }
+
+  Future<void> importFolders(List<Folder> folders) async {
+    for (final folder in folders) {
+      await _repository.addFolder(folder);
+    }
+    state = _repository.getAllFolders();
+  }
+
   Future<void> updateFolder(Folder folder) async {
     await _repository.updateFolder(folder);
     state = _repository.getAllFolders();

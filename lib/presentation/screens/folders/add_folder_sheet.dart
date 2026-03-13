@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/folder.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers/folder_provider.dart';
 import '../../../core/constants/app_constants.dart';
 
@@ -71,7 +72,7 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Text(
-                  _isEditing ? '폴더 수정' : '새 폴더',
+                  _isEditing ? S.of(context).editFolder : S.of(context).newFolder,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -100,9 +101,9 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: '폴더 이름',
-                    hintText: '폴더 이름을 입력하세요',
+                  decoration: InputDecoration(
+                    labelText: S.of(context).folderName,
+                    hintText: S.of(context).enterFolderName,
                   ),
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
@@ -113,7 +114,7 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  '색상',
+                  S.of(context).color,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -158,7 +159,7 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  '아이콘',
+                  S.of(context).icon,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -215,7 +216,7 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(_isEditing ? '수정' : '추가'),
+                      : Text(_isEditing ? S.of(context).edit : S.of(context).add),
                 ),
               ),
               const SizedBox(height: 16),
@@ -249,7 +250,7 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_isEditing ? '폴더가 수정되었습니다' : '폴더가 추가되었습니다'),
+            content: Text(_isEditing ? S.of(context).folderUpdated : S.of(context).folderAdded),
             behavior: SnackBarBehavior.floating,
           ),
         );

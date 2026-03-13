@@ -34,6 +34,15 @@ class LinkItem extends HiveObject {
   @HiveField(9)
   String? domain;
 
+  @HiveField(10)
+  bool isImage;
+
+  @HiveField(11)
+  bool isFavorite;
+
+  @HiveField(12)
+  List<String> tagIds;
+
   LinkItem({
     required this.id,
     required this.url,
@@ -45,7 +54,10 @@ class LinkItem extends HiveObject {
     this.reminderAt,
     this.memo,
     this.domain,
-  });
+    this.isImage = false,
+    this.isFavorite = false,
+    List<String>? tagIds,
+  }) : tagIds = tagIds ?? [];
 
   LinkItem copyWith({
     String? id,
@@ -58,6 +70,9 @@ class LinkItem extends HiveObject {
     DateTime? reminderAt,
     String? memo,
     String? domain,
+    bool? isImage,
+    bool? isFavorite,
+    List<String>? tagIds,
   }) {
     return LinkItem(
       id: id ?? this.id,
@@ -70,6 +85,9 @@ class LinkItem extends HiveObject {
       reminderAt: reminderAt ?? this.reminderAt,
       memo: memo ?? this.memo,
       domain: domain ?? this.domain,
+      isImage: isImage ?? this.isImage,
+      isFavorite: isFavorite ?? this.isFavorite,
+      tagIds: tagIds ?? List<String>.from(this.tagIds),
     );
   }
 }

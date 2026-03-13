@@ -6,12 +6,14 @@ class LinkMetadata {
   final String? description;
   final String? thumbnailUrl;
   final String? domain;
+  final bool isImage;
 
   LinkMetadata({
     this.title,
     this.description,
     this.thumbnailUrl,
     this.domain,
+    this.isImage = false,
   });
 }
 
@@ -163,9 +165,56 @@ class MetadataService {
   // URL 정규화 (http:// 또는 https:// 추가)
   String normalizeUrl(String url) {
     url = url.trim();
+    
+    // 로컬 파일 경로는 그대로 유지
+    if (url.startsWith('/') || url.startsWith('file://')) {
+      return url;
+    }
+    
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       return 'https://$url';
     }
     return url;
+  }
+
+  // URL이 이미지인지 확인
+  bool isImageUrl(String url) {
+    final lowerUrl = url.toLowerCase();
+    
+    // 로컬 파일 경로인 경우 (https://file/// 포함)
+    if (lowerUrl.startsWith('file://') || 
+        lowerUrl.startsWith('https://file///') ||
+        lowerUrl.contains('/var/') || 
+        lowerUrl.contains('/Users/')) {
+      final imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif'];
+      return imageExtensions.any((ext) => lowerUrl.endsWith(ext));
+    }
+    
+    // 공유 링크 등 제외
+    if (lowerUrl.contains('share.google') ||
+        lowerUrl.contains('drive.google') ||
+        lowerUrl.contains('youtube.com') ||
+        lowerUrl.contains('youtu.be')) {
+      return false;
+    }
+    
+    // URL에서 쿼리 파라미터 제거 후 확장자 확인
+    try {
+      final uri = Uri.parse(url);
+      final path = uri.path.toLowerCase();
+      final imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp'];
+      
+      if (imageExtensions.any((ext) => path.endsWith(ext))) {
+        return true;
+      }
+      
+      // 이미지 호스팅 서비스 확인
+      final imageHosts = ['i.imgur.com', 'pbs.twimg.com', 'images.unsplash.com'];
+      if (imageHosts.any((host) => uri.host.contains(host))) {
+        return imageExtensions.any((ext) => path.contains(ext));
+      }
+    } catch (_) {}
+    
+    return false;
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/folder.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers/folder_provider.dart';
 import '../../providers/link_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/folder_utils.dart';
 
 class FolderReorderSheet extends ConsumerStatefulWidget {
   const FolderReorderSheet({super.key});
@@ -51,7 +53,7 @@ class _FolderReorderSheetState extends ConsumerState<FolderReorderSheet> {
             child: Row(
               children: [
                 Text(
-                  '폴더 순서 변경',
+                  S.of(context).reorderFolders,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -60,15 +62,16 @@ class _FolderReorderSheetState extends ConsumerState<FolderReorderSheet> {
                 TextButton(
                   onPressed: () {
                     ref.read(foldersProvider.notifier).reorderFolders(_folders);
+                    final msg = S.of(context).folderOrderSaved;
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('폴더 순서가 저장되었습니다'),
+                      SnackBar(
+                        content: Text(msg),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   },
-                  child: const Text('완료'),
+                  child: Text(S.of(context).done),
                 ),
               ],
             ),
@@ -84,7 +87,7 @@ class _FolderReorderSheetState extends ConsumerState<FolderReorderSheet> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '드래그하여 순서를 변경하세요',
+                  S.of(context).dragToReorder,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.5),
                   ),
@@ -164,13 +167,13 @@ class _ReorderableFolderTile extends StatelessWidget {
           ),
         ),
         title: Text(
-          folder.name,
+          folderDisplayName(folder, context),
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w500,
           ),
         ),
         subtitle: Text(
-          '$linkCount개의 링크',
+          S.of(context).nLinks(linkCount),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withOpacity(0.5),
           ),

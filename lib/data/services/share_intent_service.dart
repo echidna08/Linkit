@@ -1,50 +1,130 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 
+enum SharedMediaType { text, url, image }
+
+class SharedMediaItem {
+  final String data;
+  final SharedMediaType type;
+  final String? thumbnailPath;
+  final String? title;
+  final String? description;
+  final String? folderId;
+  final bool alreadySaved;
+
+  SharedMediaItem({
+    required this.data,
+    required this.type,
+    this.thumbnailPath,
+    this.title,
+    this.description,
+    this.folderId,
+    this.alreadySaved = false,
+  });
+}
+
 class ShareIntentService {
   static const _channel = MethodChannel('app.linkdrop/share');
   
   Timer? _pollTimer;
-  final _sharedTextController = StreamController<String>.broadcast();
+  final _sharedMediaController = StreamController<SharedMediaItem>.broadcast();
   
-  Stream<String> get sharedTextStream => _sharedTextController.stream;
+  Stream<SharedMediaItem> get sharedMediaStream => _sharedMediaController.stream;
 
   void init() {
     // 주기적으로 공유 데이터 확인 (앱이 실행 중일 때)
-    _pollTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      _checkSharedText();
+    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      _checkSharedData();
     });
   }
 
-  Future<void> _checkSharedText() async {
+  Future<void> _checkSharedData() async {
     try {
-      final text = await _channel.invokeMethod<String>('getSharedText');
-      if (text != null && text.isNotEmpty) {
-        print('Received shared text from native: $text');
-        _sharedTextController.add(text);
+      final data = await getSharedData();
+      if (data != null) {
+        _sharedMediaController.add(data);
+        await clearSharedData();
       }
     } catch (e) {
-      // Ignore errors
+      // Silently ignore - this is expected when no native handler
     }
   }
 
-  // 앱이 시작될 때 초기 공유 데이터 확인
-  Future<String?> getInitialSharedText() async {
+  Future<SharedMediaItem?> getSharedData() async {
     try {
-      final text = await _channel.invokeMethod<String>('getSharedText');
-      if (text != null && text.isNotEmpty) {
-        print('Initial shared text from native: $text');
-        return text;
+      final result = await _channel.invokeMethod<Map<dynamic, dynamic>>('getSharedData');
+      if (result != null) {
+        final typeStr = result['type'] as String?;
+        final data = result['data'] as String?;
+        
+        if (data != null && data.isNotEmpty) {
+          SharedMediaType type;
+          switch (typeStr) {
+            case 'image':
+              type = SharedMediaType.image;
+              break;
+            case 'url':
+              type = SharedMediaType.url;
+              break;
+            default:
+              type = SharedMediaType.text;
+          }
+          
+          return SharedMediaItem(
+            data: data,
+            type: type,
+            thumbnailPath: result['thumbnailPath'] as String?,
+            title: result['title'] as String?,
+            description: result['description'] as String?,
+            folderId: result['folderId'] as String?,
+            alreadySaved: result['alreadySaved'] == true,
+          );
+        }
       }
     } catch (e) {
-      print('getInitialSharedText error: $e');
+      // Silently ignore MissingPluginException
     }
     return null;
   }
 
+  Future<void> clearSharedData() async {
+    try {
+      await _channel.invokeMethod('clearSharedData');
+    } catch (e) {
+      // Silently ignore
+    }
+  }
+
+  Future<void> saveFoldersToNative(List<Map<String, dynamic>> folders) async {
+    try {
+      await _channel.invokeMethod('saveFolders', {'folders': folders});
+    } catch (e) {
+      // Silently ignore
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingNewFolders() async {
+    try {
+      final result = await _channel.invokeMethod<List<dynamic>>('getPendingNewFolders');
+      if (result != null) {
+        return result.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (e) {
+      // Silently ignore
+    }
+    return [];
+  }
+
+  Future<void> clearPendingNewFolders() async {
+    try {
+      await _channel.invokeMethod('clearPendingNewFolders');
+    } catch (e) {
+      // Silently ignore
+    }
+  }
+
   // URL 추출 (텍스트에서 URL만 추출)
   String? extractUrl(String text) {
-    // URL 패턴 매칭
     final urlPattern = RegExp(
       r'https?://[^\s<>"{}|\\^`\[\]]+',
       caseSensitive: false,
@@ -56,6 +136,6 @@ class ShareIntentService {
 
   void dispose() {
     _pollTimer?.cancel();
-    _sharedTextController.close();
+    _sharedMediaController.close();
   }
 }

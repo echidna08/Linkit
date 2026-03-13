@@ -27,13 +27,16 @@ class LinkItemAdapter extends TypeAdapter<LinkItem> {
       reminderAt: fields[7] as DateTime?,
       memo: fields[8] as String?,
       domain: fields[9] as String?,
+      isImage: (fields[10] as bool?) ?? false,
+      isFavorite: (fields[11] as bool?) ?? false,
+      tagIds: (fields[12] as List?)?.cast<String>() ?? [],
     );
   }
 
   @override
   void write(BinaryWriter writer, LinkItem obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -53,7 +56,13 @@ class LinkItemAdapter extends TypeAdapter<LinkItem> {
       ..writeByte(8)
       ..write(obj.memo)
       ..writeByte(9)
-      ..write(obj.domain);
+      ..write(obj.domain)
+      ..writeByte(10)
+      ..write(obj.isImage)
+      ..writeByte(11)
+      ..write(obj.isFavorite)
+      ..writeByte(12)
+      ..write(obj.tagIds);
   }
 
   @override

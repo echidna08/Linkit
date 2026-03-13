@@ -1,10 +1,14 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/folder.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/folder_utils.dart';
+import '../folders/add_folder_sheet.dart';
 
 class SaveLinkSheet extends ConsumerStatefulWidget {
   final String? initialUrl;
@@ -113,7 +117,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '링크 저장',
+                      S.of(context).saveLink,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -128,8 +132,8 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                 child: TextField(
                   controller: _urlController,
                   decoration: InputDecoration(
-                    labelText: 'URL',
-                    hintText: 'https://example.com',
+                    labelText: S.of(context).urlLabel,
+                    hintText: S.of(context).urlHint,
                     errorText: _errorMessage,
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.content_paste),
@@ -151,9 +155,9 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
                   controller: _memoController,
-                  decoration: const InputDecoration(
-                    labelText: '메모 (선택)',
-                    hintText: '메모를 입력하세요',
+                  decoration: InputDecoration(
+                    labelText: S.of(context).memoOptional,
+                    hintText: S.of(context).enterMemo,
                   ),
                   maxLines: 2,
                   textInputAction: TextInputAction.done,
@@ -164,7 +168,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  '폴더',
+                  S.of(context).folder,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -176,10 +180,12 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: folders.length,
+                  itemCount: folders.length + 1,
                   itemBuilder: (context, index) {
-                    final folder = folders[index];
-                    return _buildFolderChip(folder);
+                    if (index == folders.length) {
+                      return _buildAddFolderChip();
+                    }
+                    return _buildFolderChip(folders[index]);
                   },
                 ),
               ),
@@ -195,12 +201,67 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('저장'),
+                      : Text(S.of(context).save),
                 ),
               ),
               const SizedBox(height: 16),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddFolderChip() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () async {
+        await showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => const AddFolderSheet(),
+        );
+        if (mounted) {
+          final folders = ref.read(foldersProvider);
+          if (folders.isNotEmpty) {
+            setState(() => _selectedFolderId = folders.last.id);
+          }
+        }
+      },
+      child: Container(
+        width: 80,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: theme.colorScheme.outline.withOpacity(0.2),
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              CupertinoIcons.plus,
+              color: isDark ? Colors.white70 : Colors.black54,
+              size: 24,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              S.of(context).addFolder,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: isDark ? Colors.white70 : Colors.black54,
+                fontSize: 11,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
@@ -235,7 +296,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              folder.name,
+              folderDisplayName(folder, context),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: isSelected ? folderColor : theme.colorScheme.onSurface.withOpacity(0.8),
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
@@ -254,7 +315,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
     final url = _urlController.text.trim();
     
     if (url.isEmpty) {
-      setState(() => _errorMessage = 'URL을 입력해주세요');
+      setState(() => _errorMessage = S.of(context).enterUrl);
       return;
     }
 
@@ -271,7 +332,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
         throw const FormatException('Invalid URL');
       }
     } catch (_) {
-      setState(() => _errorMessage = '올바른 URL 형식이 아닙니다');
+      setState(() => _errorMessage = S.of(context).invalidUrl);
       return;
     }
 
@@ -287,8 +348,8 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('링크가 저장되었습니다'),
+          SnackBar(
+            content: Text(S.of(context).linkSaved),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -296,7 +357,7 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = '링크 저장에 실패했습니다';
+          _errorMessage = S.of(context).linkSaveFailed;
           _isLoading = false;
         });
       }

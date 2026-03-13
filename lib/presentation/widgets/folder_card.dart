@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/models/folder.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/folder_utils.dart';
 
 class FolderCard extends StatelessWidget {
   final Folder folder;
@@ -61,7 +62,7 @@ class FolderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      folder.name,
+                      folderDisplayName(folder, context),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

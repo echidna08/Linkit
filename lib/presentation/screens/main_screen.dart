@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'home/home_screen.dart';
 import 'all/all_screen.dart';
-import 'settings/settings_screen.dart';
+import 'save_link/save_link_sheet.dart';
+import '../widgets/custom_nav_bar.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
@@ -14,9 +16,27 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> {
   int _currentIndex = 0;
 
+  static const List<NavBarItem> _navItems = [
+    NavBarItem(icon: CupertinoIcons.square_grid_2x2),  // 폴더
+    NavBarItem(icon: CupertinoIcons.plus, isCenter: true),  // 링크 추가
+    NavBarItem(icon: CupertinoIcons.list_bullet),  // 전체
+  ];
+
+  void _showAddLinkSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const SaveLinkSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor, // iOS 시스템 배경색
       body: IndexedStack(
         index: _currentIndex,
         children: const [
@@ -24,32 +44,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           AllScreen(),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).dividerColor.withOpacity(0.1),
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            setState(() => _currentIndex = index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.folder_outlined),
-              selectedIcon: Icon(Icons.folder),
-              label: '폴더',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.all_inbox_outlined),
-              selectedIcon: Icon(Icons.all_inbox),
-              label: '전체',
-            ),
-          ],
-        ),
+      extendBody: true,
+      bottomNavigationBar: CustomNavBar(
+        currentIndex: _currentIndex,
+        items: _navItems,
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+        },
+        onCenterTap: () => _showAddLinkSheet(context),
       ),
     );
   }

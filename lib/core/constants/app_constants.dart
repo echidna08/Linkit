@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppConstants {
-  static const String appName = '링크드롭';
-  static const String appNameEn = 'Linkdrop';
+  static const String appName = 'Linkdrop';
   
   // Hive Box 이름
   static const String linksBoxName = 'links';
@@ -11,7 +10,7 @@ class AppConstants {
   
   // 기본 폴더 ID
   static const String defaultFolderId = 'uncategorized';
-  static const String defaultFolderName = '미분류';
+  static const String defaultFolderName = 'Uncategorized';
 }
 
 // 폴더 색상 옵션
