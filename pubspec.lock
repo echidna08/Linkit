@@ -777,10 +777,10 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "166a840aa20fb846be4314cd084bc0331c0288c6552191e30487ca0941a3fdbf"
+      sha256: "18247f47db86d9fc4c41ae4c561bc86f88dff63df17166822ff578e773cbc18c"
       url: "https://pub.dev"
     source: hosted
-    version: "9.12.2"
+    version: "11.0.7"
   riverpod:
     dependency: transitive
     description:
