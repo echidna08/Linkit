@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_surface.dart';
 
 class NavBarItem {
   final IconData icon;
@@ -44,7 +45,6 @@ class CustomNavBar extends StatelessWidget {
 
     // 색상 정의
     const Color activeColor = Colors.white;
-    const Color inactiveColor = Color(0xFF636366); // systemGray2
 
     const double itemSpacing = 90.0;
     const double buttonSize = 56.0;
@@ -73,26 +73,30 @@ class CustomNavBar extends StatelessWidget {
                 return Positioned(
                   left: iconX - centerButtonSize / 2,
                   bottom: 0,
-                  child: GestureDetector(
-                    onTap: onCenterTap,
-                    child: Container(
-                      width: centerButtonSize,
-                      height: centerButtonSize,
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white : Colors.black,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.add,
-                        size: 32,
-                        color: isDark ? Colors.black : Colors.white,
+                  child: Semantics(
+                    label: item.label,
+                    button: true,
+                    child: GestureDetector(
+                      onTap: onCenterTap,
+                      child: Container(
+                        width: centerButtonSize,
+                        height: centerButtonSize,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white : Colors.black,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.add,
+                          size: 32,
+                          color: isDark ? Colors.black : Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -101,37 +105,46 @@ class CustomNavBar extends StatelessWidget {
                 return Positioned(
                   left: iconX - buttonSize / 2,
                   bottom: (centerButtonSize - buttonSize) / 2,
-                  child: GestureDetector(
-                    onTap: () => onTap(actualIndex),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: buttonSize,
-                      height: buttonSize,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? (isDark ? const Color(0xFF3A3A3C) : const Color(0xFF1C1C1E))
-                            : (isDark ? const Color(0xFF1C1C1E) : Colors.white),
-                        shape: BoxShape.circle,
-                        border: isDark
-                            ? null
-                            : Border.all(
-                                color: const Color(0xFFD1D1D6),
-                                width: 1,
-                              ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(isDark ? 0.4 : 0.12),
-                            blurRadius: isDark ? 12 : 8,
-                            offset: const Offset(0, 3),
+                  child: Semantics(
+                    label: item.label,
+                    button: true,
+                    selected: isSelected,
+                    child: GestureDetector(
+                      onTap: () => onTap(actualIndex),
+                      child: Container(
+                        // 그림자는 글래스 클립 밖에 둔다 (ClipOval 안쪽이면 잘림)
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withOpacity(isDark ? 0.35 : 0.10),
+                              blurRadius: isDark ? 12 : 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: GlassSurface(
+                          shape: BoxShape.circle,
+                          tint: isSelected
+                              ? (isDark
+                                  ? Colors.white.withOpacity(0.24)
+                                  : Colors.black.withOpacity(0.55))
+                              : null,
+                          child: SizedBox(
+                            width: buttonSize,
+                            height: buttonSize,
+                            child: Icon(
+                              item.icon,
+                              size: 24,
+                              color: isSelected
+                                  ? activeColor
+                                  : (isDark
+                                      ? const Color(0xFFAEAEB2)
+                                      : const Color(0xFF48484A)),
+                            ),
                           ),
-                        ],
-                      ),
-                      child: Icon(
-                        item.icon,
-                        size: 24,
-                        color: isSelected
-                            ? activeColor
-                            : inactiveColor,
+                        ),
                       ),
                     ),
                   ),

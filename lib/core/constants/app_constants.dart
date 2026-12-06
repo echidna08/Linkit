@@ -11,6 +11,15 @@ class AppConstants {
   // 기본 폴더 ID
   static const String defaultFolderId = 'uncategorized';
   static const String defaultFolderName = 'Uncategorized';
+
+  // 법적 문서 / 구독 관리 URL
+  // TODO(Phase 0): GitHub Pages 배포 후 실제 URL로 교체
+  static const String privacyPolicyUrl = 'https://linkdrop.app/privacy';
+  static const String termsOfServiceUrl = 'https://linkdrop.app/terms';
+  static const String manageSubscriptionsUrl = 'https://apps.apple.com/account/subscriptions';
+
+  // 무료 티어 링크 저장 제한 (테스트: --dart-define=FREE_LINK_LIMIT=3)
+  static const int freeLinkLimit = int.fromEnvironment('FREE_LINK_LIMIT', defaultValue: 50);
 }
 
 // 폴더 색상 옵션

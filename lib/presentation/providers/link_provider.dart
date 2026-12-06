@@ -105,6 +105,15 @@ class LinksNotifier extends StateNotifier<List<LinkItem>> {
     state = _repository.getAllLinks();
   }
 
+  /// 이미 저장된 URL이면 해당 링크 반환 (정규화 후 비교)
+  LinkItem? findByUrl(String url) {
+    final normalized = _metadataService.normalizeUrl(url);
+    for (final link in state) {
+      if (link.url == normalized) return link;
+    }
+    return null;
+  }
+
   Future<LinkItem> addLink({
     required String url,
     String? folderId,

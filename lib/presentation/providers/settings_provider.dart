@@ -101,6 +101,12 @@ class OpenInExternalBrowserNotifier extends StateNotifier<bool> {
   }
 }
 
+// iCloud 자동 백업 설정 (Pro)
+final icloudBackupProvider =
+    StateNotifierProvider<NotificationSettingNotifier, bool>((ref) {
+  return NotificationSettingNotifier('icloudBackup');
+});
+
 // 알림 설정 Provider
 final notificationsEnabledProvider =
     StateNotifierProvider<NotificationSettingNotifier, bool>((ref) {

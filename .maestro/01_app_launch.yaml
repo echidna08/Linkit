@@ -1,0 +1,17 @@
+appId: com.linkdrop.app
+name: "앱 실행 및 기본 화면 확인"
+---
+
+- launchApp:
+    clearState: true
+
+- waitForAnimationToEnd
+
+# 온보딩 건너뛰기
+- tapOn: "건너뛰기"
+
+- waitForAnimationToEnd
+
+# 홈 화면 확인
+- assertVisible: "미분류"
+- assertVisible: "폴더 추가"

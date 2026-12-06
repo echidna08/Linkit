@@ -9,11 +9,19 @@ import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
 import '../../providers/tag_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import 'package:uuid/uuid.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../data/models/link_item.dart';
+import '../../../data/services/backup_service.dart';
+import '../../../data/services/bookmark_import_service.dart';
 import '../../../data/services/export_service.dart';
+import '../../../data/services/premium_service.dart';
+import '../../providers/link_limit_provider.dart';
 import '../../providers/premium_provider.dart';
 import '../../widgets/star_particle_background.dart';
 import '../../widgets/success_overlay.dart';
 import '../premium/paywall_sheet.dart';
+import 'link_checker_sheet.dart';
 
 final _packageInfoProvider = FutureProvider<PackageInfo>(
   (ref) => PackageInfo.fromPlatform(),
@@ -45,6 +53,7 @@ class SettingsSheet extends ConsumerWidget {
     final folderCount = ref.watch(foldersProvider).length;
     final screenHeight = MediaQuery.of(context).size.height;
     final isPremium = ref.watch(isPremiumProvider);
+    final icloudBackup = ref.watch(icloudBackupProvider);
 
     return Material(
       color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
@@ -110,7 +119,7 @@ class SettingsSheet extends ConsumerWidget {
                   _buildProBanner(context, isDark),
 
                 // 저장 통계 (작게)
-                _buildCompactStatsCard(context, isDark, linkCount, folderCount),
+                _buildCompactStatsCard(context, ref, isDark, linkCount, folderCount),
                 
                 // 화면 설정
                 _buildSection(
@@ -156,9 +165,60 @@ class SettingsSheet extends ConsumerWidget {
                             .setOpenInExternalBrowser(value);
                       },
                     ),
+                    _buildDivider(isDark),
+                    _buildNavigationTile(
+                      context,
+                      isDark,
+                      icon: CupertinoIcons.link_circle_fill,
+                      iconBgColor: const Color(0xFFFF3B30),
+                      title: S.of(context).checkDeadLinks,
+                      onTap: () {
+                        if (!isPremium) {
+                          _showPaywall(context);
+                          return;
+                        }
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => const LinkCheckerSheet(),
+                        );
+                      },
+                    ),
                   ],
                 ),
                 
+                // 구매 (구매 복원은 항상 노출 — App Store 3.1.1)
+                _buildSection(
+                  context,
+                  isDark,
+                  title: S.of(context).purchases,
+                  children: [
+                    _buildNavigationTile(
+                      context,
+                      isDark,
+                      icon: CupertinoIcons.arrow_counterclockwise,
+                      iconBgColor: const Color(0xFFFF9500),
+                      title: S.of(context).restorePurchase,
+                      onTap: () => _restorePurchases(context, ref),
+                    ),
+                    if (isPremium) ...[
+                      _buildDivider(isDark),
+                      _buildNavigationTile(
+                        context,
+                        isDark,
+                        icon: CupertinoIcons.star_fill,
+                        iconBgColor: const Color(0xFFFFCC00),
+                        title: S.of(context).manageSubscription,
+                        onTap: () => launchUrl(
+                          Uri.parse(AppConstants.manageSubscriptionsUrl),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
                 // 앱 이용 정보
                 _buildSection(
                   context,
@@ -197,6 +257,43 @@ class SettingsSheet extends ConsumerWidget {
                       title: S.of(context).importData,
                       onTap: () => _importData(context, ref),
                     ),
+                    _buildDivider(isDark),
+                    _buildNavigationTile(
+                      context,
+                      isDark,
+                      icon: CupertinoIcons.globe,
+                      iconBgColor: const Color(0xFFFF9500),
+                      title: S.of(context).importBookmarks,
+                      onTap: () => _importBookmarks(context, ref),
+                    ),
+                    _buildDivider(isDark),
+                    _buildSwitchTile(
+                      context,
+                      isDark,
+                      icon: CupertinoIcons.cloud_upload_fill,
+                      iconBgColor: const Color(0xFF0088FF),
+                      title: S.of(context).icloudBackup,
+                      value: isPremium && icloudBackup,
+                      onChanged: (value) {
+                        if (!isPremium) {
+                          _showPaywall(context);
+                          return;
+                        }
+                        ref.read(icloudBackupProvider.notifier).set(value);
+                        if (value) _backupNow(context, ref);
+                      },
+                    ),
+                    if (isPremium) ...[
+                      _buildDivider(isDark),
+                      _buildNavigationTile(
+                        context,
+                        isDark,
+                        icon: CupertinoIcons.cloud_download_fill,
+                        iconBgColor: const Color(0xFF30D158),
+                        title: S.of(context).icloudRestore,
+                        onTap: () => _restoreFromICloud(context, ref),
+                      ),
+                    ],
                   ],
                 ),
                 
@@ -343,7 +440,8 @@ class SettingsSheet extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(CupertinoIcons.star_fill, color: Colors.white, size: 20),
+                    child: const Icon(CupertinoIcons.star_fill,
+                        color: Colors.white, size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -371,7 +469,8 @@ class SettingsSheet extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(CupertinoIcons.chevron_right, color: Colors.white70, size: 18),
+                  const Icon(CupertinoIcons.chevron_right,
+                      color: Colors.white70, size: 18),
                 ],
               ),
             ),
@@ -390,30 +489,91 @@ class SettingsSheet extends ConsumerWidget {
     );
   }
 
+  Future<void> _restorePurchases(BuildContext context, WidgetRef ref) async {
+    final s = S.of(context);
+    final outcome = await ref.read(isPremiumProvider.notifier).restore();
+    if (!context.mounted) return;
+    switch (outcome) {
+      case RestoreOutcome.restored:
+        showIOSSnackBar(context, s.restoreSuccess,
+            icon: CupertinoIcons.checkmark_circle);
+        break;
+      case RestoreOutcome.noneFound:
+        showIOSSnackBar(context, s.restoreNoneFound);
+        break;
+      case RestoreOutcome.failed:
+        showIOSSnackBar(context, s.restoreError,
+            icon: CupertinoIcons.exclamationmark_circle);
+        break;
+    }
+  }
+
   Widget _buildProfileSection(BuildContext context, bool isDark) {
     return const SizedBox.shrink();
   }
 
-  Widget _buildCompactStatsCard(BuildContext context, bool isDark, int linkCount, int folderCount) {
+  Widget _buildCompactStatsCard(BuildContext context, WidgetRef ref, bool isDark, int linkCount, int folderCount) {
+    final limit = ref.watch(linkLimitProvider);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16), // 충분한 터치 영역
       decoration: BoxDecoration(
-        color: isDark 
+        color: isDark
           ? const Color(0xFF1C1C1E)  // iOS systemGray6Dark
           : Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Column(
         children: [
-          _buildStatItem(isDark, '$linkCount', S.of(context).savedLinks),
-          Container(
-            width: 1,
-            height: 30,
-            color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildStatItem(isDark, '$linkCount', S.of(context).savedLinks),
+              Container(
+                width: 1,
+                height: 30,
+                color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              ),
+              _buildStatItem(isDark, '$folderCount', S.of(context).folders),
+            ],
           ),
-          _buildStatItem(isDark, '$folderCount', S.of(context).folders),
+          // 무료 티어 사용량 (탭 → 페이월)
+          if (!limit.isPremium) ...[
+            const SizedBox(height: 14),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showPaywall(context),
+              child: Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: (limit.count / limit.limit).clamp(0.0, 1.0),
+                      minHeight: 4,
+                      backgroundColor: isDark
+                          ? const Color(0xFF2C2C2E)
+                          : const Color(0xFFF2F2F7),
+                      valueColor: AlwaysStoppedAnimation(
+                        limit.isNearLimit
+                            ? const Color(0xFFFF9500)
+                            : (isDark
+                                ? const Color(0xFF0091FF)
+                                : const Color(0xFF0088FF)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    S.of(context).linkUsage(limit.count, limit.limit),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF8E8E93),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -719,6 +879,169 @@ class SettingsSheet extends ConsumerWidget {
     }
   }
 
+  Future<void> _backupNow(BuildContext context, WidgetRef ref) async {
+    final s = S.of(context);
+    final json = ExportService().buildBackupJson(
+      links: ref.read(linksProvider),
+      folders: ref.read(foldersProvider),
+      tags: ref.read(tagsProvider),
+    );
+    final ok = await BackupService().backup(json);
+    if (context.mounted) {
+      showIOSSnackBar(
+        context,
+        ok ? s.backupDone : s.backupFailed,
+        icon: ok ? CupertinoIcons.cloud_upload : CupertinoIcons.exclamationmark_circle,
+      );
+    }
+  }
+
+  Future<void> _restoreFromICloud(BuildContext context, WidgetRef ref) async {
+    final s = S.of(context);
+    final service = ExportService();
+
+    final jsonString = await BackupService().restore();
+    if (!context.mounted) return;
+    if (jsonString == null) {
+      showIOSSnackBar(context, s.noBackupFound);
+      return;
+    }
+
+    try {
+      final stats = service.parseAndValidate(jsonString);
+      final confirmed = await showCupertinoDialog<bool>(
+        context: context,
+        builder: (ctx) => CupertinoAlertDialog(
+          title: Text(s.icloudRestore),
+          content:
+              Text(s.importConfirm(stats.folders, stats.links, stats.tags)),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.cancel),
+            ),
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.confirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      final parsed = service.parseData(jsonString);
+      await ref.read(foldersProvider.notifier).importFolders(parsed.folders);
+      await ref.read(linksProvider.notifier).importLinks(parsed.links);
+      await ref.read(tagsProvider.notifier).importTags(parsed.tags);
+
+      if (context.mounted) {
+        showSuccessOverlay(context, s.importSuccess);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showIOSSnackBar(context, s.importFailed);
+      }
+    }
+  }
+
+  Future<void> _importBookmarks(BuildContext context, WidgetRef ref) async {
+    final s = S.of(context);
+    final service = BookmarkImportService();
+
+    try {
+      final file = await service.pickBookmarkFile();
+      if (file == null) return;
+
+      final bookmarks = await service.parseFile(file);
+      final linksNotifier = ref.read(linksProvider.notifier);
+      final metadataService = ref.read(metadataServiceProvider);
+
+      // 중복 제거 (기존 저장분 + 파일 내 중복)
+      final seen = <String>{};
+      final fresh = <ImportedBookmark>[];
+      for (final b in bookmarks) {
+        final normalized = metadataService.normalizeUrl(b.url);
+        if (seen.contains(normalized)) continue;
+        if (linksNotifier.findByUrl(normalized) != null) continue;
+        seen.add(normalized);
+        fresh.add(b);
+      }
+
+      if (!context.mounted) return;
+      if (fresh.isEmpty) {
+        showIOSSnackBar(context, s.nothingToImport);
+        return;
+      }
+
+      final confirmed = await showCupertinoDialog<bool>(
+        context: context,
+        builder: (ctx) => CupertinoAlertDialog(
+          title: Text(s.importBookmarks),
+          content: Text(s.nLinksImported(fresh.length)),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.cancel),
+            ),
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.confirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      // 폴더명 → id 매핑 (기존 폴더 재사용, 없으면 생성)
+      final foldersNotifier = ref.read(foldersProvider.notifier);
+      final folderIdByName = <String, String>{
+        for (final f in ref.read(foldersProvider)) f.name: f.id,
+      };
+      var colorIndex = 0;
+      for (final b in fresh) {
+        final name = b.folder;
+        if (name == null || name.isEmpty) continue;
+        if (folderIdByName.containsKey(name)) continue;
+        await foldersNotifier.addFolder(
+          name: name,
+          colorValue:
+              FolderColors.getColor(colorIndex++).toARGB32(),
+        );
+        for (final f in ref.read(foldersProvider)) {
+          folderIdByName[f.name] = f.id;
+        }
+      }
+
+      // LinkItem 일괄 생성 — 임포트는 메타데이터 페칭 없이 빠르게 (제한 게이트 미적용)
+      const uuid = Uuid();
+      final now = DateTime.now();
+      final items = <LinkItem>[
+        for (final b in fresh)
+          LinkItem(
+            id: uuid.v4(),
+            url: metadataService.normalizeUrl(b.url),
+            title: b.title,
+            folderId: (b.folder != null && folderIdByName.containsKey(b.folder))
+                ? folderIdByName[b.folder]!
+                : AppConstants.defaultFolderId,
+            createdAt: now,
+            domain: metadataService.extractDomain(b.url),
+          ),
+      ];
+      await ref.read(linksProvider.notifier).importLinks(items);
+
+      if (context.mounted) {
+        showSuccessOverlay(context, s.nLinksImported(items.length));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showIOSSnackBar(context, s.importFailed);
+      }
+    }
+  }
+
   Future<void> _importData(BuildContext context, WidgetRef ref) async {
     final s = S.of(context);
     final service = ExportService();
@@ -944,8 +1267,7 @@ class _AboutSheet extends StatelessWidget {
                     children: [
                       GestureDetector(
                         onTap: () async {
-                          // TODO: 실제 개인정보 보호정책 URL로 변경
-                          final uri = Uri.parse('https://linkdrop.app/privacy');
+                          final uri = Uri.parse(AppConstants.privacyPolicyUrl);
                           if (await canLaunchUrl(uri)) {
                             await launchUrl(uri, mode: LaunchMode.externalApplication);
                           }
@@ -972,8 +1294,7 @@ class _AboutSheet extends StatelessWidget {
                       ),
                       GestureDetector(
                         onTap: () async {
-                          // TODO: 실제 이용약관 URL로 변경
-                          final uri = Uri.parse('https://linkdrop.app/terms');
+                          final uri = Uri.parse(AppConstants.termsOfServiceUrl);
                           if (await canLaunchUrl(uri)) {
                             await launchUrl(uri, mode: LaunchMode.externalApplication);
                           }

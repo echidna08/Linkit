@@ -7,10 +7,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
+import 'core/utils/snackbar_utils.dart';
 import 'l10n/app_localizations.dart';
 import 'presentation/providers/settings_provider.dart';
 import 'presentation/providers/link_provider.dart';
+import 'presentation/providers/link_limit_provider.dart';
 import 'presentation/screens/main_screen.dart';
+import 'presentation/screens/premium/paywall_sheet.dart';
 import 'presentation/screens/save_link/save_link_sheet.dart';
 import 'data/services/share_intent_service.dart';
 import 'main.dart';
@@ -84,18 +87,44 @@ class _LinkdropAppState extends ConsumerState<LinkdropApp> {
     try {
       // Share Extension에서 폴더를 선택했으면 바로 저장
       if (folderId != null && folderId.isNotEmpty) {
+        // 중복이면 저장하지 않고 안내만
+        if (ref.read(linksProvider.notifier).findByUrl(url) != null) {
+          final context = navigatorKey.currentContext;
+          if (context != null && context.mounted) {
+            showIOSSnackBar(context, S.of(context).duplicateLink);
+          }
+          return;
+        }
+        // 제한 초과여도 항상 저장 — 확장에서 이미 "저장됨"이라 안내했으므로
+        // 데이터를 버리지 않는다 (grace 정책). 저장 후 제한 도달 시 페이월 표시.
         await ref.read(linksProvider.notifier).addLink(
           url: url,
           folderId: folderId,
           isImage: item.type == SharedMediaType.image ? true : null,
         );
+        _maybeShowLimitPaywall();
       } else {
-        // 폴더를 선택하지 않았으면 저장 시트 표시
+        // 폴더를 선택하지 않았으면 저장 시트 표시 (시트가 제한을 하드 블록)
         _showSaveLinkSheet(url);
       }
     } catch (e) {
       _showSaveLinkSheet(url);
     }
+  }
+
+  void _maybeShowLimitPaywall() {
+    final limit = ref.read(linkLimitProvider);
+    if (!limit.isAtLimit) return;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PaywallSheet(
+        contextMessage: S.of(context).linkLimitReachedMessage(limit.limit),
+      ),
+    );
   }
 
   void _showSaveLinkSheet(String url) {
@@ -167,13 +196,15 @@ class _ConnectivityWrapper extends ConsumerStatefulWidget {
   ConsumerState<_ConnectivityWrapper> createState() => _ConnectivityWrapperState();
 }
 
-class _ConnectivityWrapperState extends ConsumerState<_ConnectivityWrapper> {
+class _ConnectivityWrapperState extends ConsumerState<_ConnectivityWrapper>
+    with WidgetsBindingObserver {
   bool _isOffline = false;
   late StreamSubscription<List<ConnectivityResult>> _subscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _subscription = Connectivity().onConnectivityChanged.listen((results) async {
       var offline = results.every((r) => r == ConnectivityResult.none);
       if (offline) {
@@ -184,6 +215,15 @@ class _ConnectivityWrapperState extends ConsumerState<_ConnectivityWrapper> {
       }
     });
     _checkInitial();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 스트림 이벤트가 안 오는 환경(시뮬레이터 등)에서 배너가 고착되지 않도록
+    // 포그라운드 복귀 시마다 재확인한다.
+    if (state == AppLifecycleState.resumed) {
+      _checkInitial();
+    }
   }
 
   Future<void> _checkInitial() async {
@@ -205,13 +245,19 @@ class _ConnectivityWrapperState extends ConsumerState<_ConnectivityWrapper> {
       final result = await InternetAddress.lookup('google.com')
           .timeout(const Duration(seconds: 3));
       return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
-    } catch (_) {
+    } on TimeoutException {
+      // 느린 DNS/네트워크는 오프라인 단정 불가 — fail open (배너 미표시)
+      return true;
+    } on SocketException {
       return false;
+    } catch (_) {
+      return true;
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _subscription.cancel();
     super.dispose();
   }

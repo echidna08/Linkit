@@ -23,14 +23,12 @@ class ImportResult {
 }
 
 class ExportService {
-  /// Returns true if the user actually shared the file.
-  Future<bool> exportData({
+  /// 백업 JSON 문자열 생성 — 파일 내보내기와 iCloud 백업이 공유한다.
+  String buildBackupJson({
     required List<LinkItem> links,
     required List<Folder> folders,
     List<Tag> tags = const [],
-    String subject = 'Linkdrop Data Export',
-    Rect? sharePositionOrigin,
-  }) async {
+  }) {
     final data = {
       'exportedAt': DateTime.now().toIso8601String(),
       'version': '1.0.0',
@@ -64,8 +62,19 @@ class ExportService {
         'colorValue': t.colorValue,
       }).toList(),
     };
+    return const JsonEncoder.withIndent('  ').convert(data);
+  }
 
-    final jsonString = const JsonEncoder.withIndent('  ').convert(data);
+  /// Returns true if the user actually shared the file.
+  Future<bool> exportData({
+    required List<LinkItem> links,
+    required List<Folder> folders,
+    List<Tag> tags = const [],
+    String subject = 'Linkdrop Data Export',
+    Rect? sharePositionOrigin,
+  }) async {
+    final jsonString =
+        buildBackupJson(links: links, folders: folders, tags: tags);
     final dir = await getTemporaryDirectory();
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final file = File('${dir.path}/linkdrop_backup_$timestamp.json');

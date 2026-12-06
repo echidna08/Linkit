@@ -6,9 +6,14 @@ import '../../../data/models/folder.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
+import '../../providers/link_limit_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/folder_utils.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../main.dart' show navigatorKey;
 import '../folders/add_folder_sheet.dart';
+import '../premium/paywall_sheet.dart';
+import '../../widgets/glass_surface.dart';
 
 class SaveLinkSheet extends ConsumerStatefulWidget {
   final String? initialUrl;
@@ -73,13 +78,17 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
     final folders = ref.watch(foldersProvider);
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.only(bottom: bottomPadding),
-      child: SafeArea(
+    final isDark = theme.brightness == Brightness.dark;
+
+    return GlassSurface(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      blur: 36,
+      tint: isDark
+          ? const Color(0xFF1C1C1E).withOpacity(0.68)
+          : const Color(0xFFF7F7FA).withOpacity(0.68),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding),
+        child: SafeArea(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -97,35 +106,20 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                   ),
                 ),
               ),
-              // 타이틀
+              // 타이틀 — 타이포 중심
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.add_link,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      S.of(context).saveLink,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Text(
+                  S.of(context).saveLink,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: isDark ? Colors.white : Colors.black,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               // URL 입력
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -169,14 +163,16 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   S.of(context).folder,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF8E8E93),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               SizedBox(
-                height: 80,
+                height: 40,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -190,23 +186,82 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
                 ),
               ),
               const SizedBox(height: 24),
+              // 무료 제한 임박 안내 (탭 → 페이월)
+              if (ref.watch(linkLimitProvider).isNearLimit)
+                Padding(
+                  padding: const EdgeInsets.only(left: 20, right: 20, bottom: 8),
+                  child: GestureDetector(
+                    onTap: () {
+                      final limit = ref.read(linkLimitProvider);
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => PaywallSheet(
+                          contextMessage: S
+                              .of(context)
+                              .linkLimitReachedMessage(limit.limit),
+                        ),
+                      );
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          CupertinoIcons.exclamationmark_circle,
+                          size: 14,
+                          color: Color(0xFFFF9500),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          S.of(context).linkUsage(
+                                ref.watch(linkLimitProvider).count,
+                                ref.watch(linkLimitProvider).limit,
+                              ),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFFF9500),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               // 저장 버튼
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveLink,
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(S.of(context).save),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _saveLink,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? const Color(0xFF0091FF)
+                          : const Color(0xFF0088FF),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const CupertinoActivityIndicator(color: Colors.white)
+                        : Text(
+                            S.of(context).save,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -232,34 +287,32 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
         }
       },
       child: Container(
-        width: 80,
         margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: theme.colorScheme.outline.withOpacity(0.2),
-            style: BorderStyle.solid,
+            color: isDark
+                ? Colors.white.withOpacity(0.25)
+                : Colors.black.withOpacity(0.18),
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               CupertinoIcons.plus,
               color: isDark ? Colors.white70 : Colors.black54,
-              size: 24,
+              size: 15,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(width: 5),
             Text(
               S.of(context).addFolder,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
                 color: isDark ? Colors.white70 : Colors.black54,
-                fontSize: 11,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -269,41 +322,52 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
 
   Widget _buildFolderChip(Folder folder) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isSelected = folder.id == _selectedFolderId;
     final folderColor = Color(folder.colorValue);
 
     return GestureDetector(
-      onTap: () => setState(() => _selectedFolderId = folder.id),
-      child: Container(
-        width: 80,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedFolderId = folder.id);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
         margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: isSelected
-              ? folderColor.withOpacity(0.15)
-              : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: isSelected
-              ? Border.all(color: folderColor, width: 2)
-              : Border.all(color: theme.colorScheme.outline.withOpacity(0.2)),
+              ? folderColor.withOpacity(isDark ? 0.28 : 0.14)
+              : (isDark
+                  ? Colors.white.withOpacity(0.08)
+                  : Colors.white.withOpacity(0.75)),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? folderColor : Colors.transparent,
+            width: 1.5,
+          ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               FolderIcons.getIcon(folder.iconName),
-              color: isSelected ? folderColor : theme.colorScheme.onSurface.withOpacity(0.6),
-              size: 24,
+              color: isSelected
+                  ? folderColor
+                  : theme.colorScheme.onSurface.withOpacity(0.55),
+              size: 15,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(width: 5),
             Text(
               folderDisplayName(folder, context),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: isSelected ? folderColor : theme.colorScheme.onSurface.withOpacity(0.8),
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? folderColor
+                    : theme.colorScheme.onSurface.withOpacity(0.75),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -312,8 +376,25 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
   }
 
   Future<void> _saveLink() async {
+    // 무료 티어 링크 제한 — 도달 시 저장 대신 페이월
+    final limit = ref.read(linkLimitProvider);
+    if (limit.isAtLimit) {
+      final message = S.of(context).linkLimitReachedMessage(limit.limit);
+      Navigator.pop(context);
+      final rootContext = navigatorKey.currentContext;
+      if (rootContext != null && rootContext.mounted) {
+        showModalBottomSheet(
+          context: rootContext,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => PaywallSheet(contextMessage: message),
+        );
+      }
+      return;
+    }
+
     final url = _urlController.text.trim();
-    
+
     if (url.isEmpty) {
       setState(() => _errorMessage = S.of(context).enterUrl);
       return;
@@ -336,6 +417,12 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
       return;
     }
 
+    // 중복 감지
+    if (ref.read(linksProvider.notifier).findByUrl(normalizedUrl) != null) {
+      setState(() => _errorMessage = S.of(context).duplicateLink);
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -346,13 +433,16 @@ class _SaveLinkSheetState extends ConsumerState<SaveLinkSheet> {
       );
 
       if (mounted) {
+        HapticFeedback.lightImpact();
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(S.of(context).linkSaved),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final rootContext = navigatorKey.currentContext;
+        if (rootContext != null && rootContext.mounted) {
+          showIOSSnackBar(
+            rootContext,
+            S.of(rootContext).linkSaved,
+            icon: CupertinoIcons.checkmark_circle,
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

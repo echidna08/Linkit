@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -39,6 +40,13 @@ import UserNotifications
                     self.getPendingNewFolders(result: result)
                 case "clearPendingNewFolders":
                     self.clearPendingNewFolders(result: result)
+                case "saveRecentLinks":
+                    if let args = call.arguments as? [String: Any],
+                       let links = args["links"] as? [[String: Any]] {
+                        self.saveRecentLinks(links: links, result: result)
+                    } else {
+                        result(FlutterError(code: "INVALID_ARGS", message: "Invalid arguments", details: nil))
+                    }
                 default:
                     result(FlutterMethodNotImplemented)
                 }
@@ -101,9 +109,25 @@ import UserNotifications
             result(FlutterError(code: "NO_APP_GROUP", message: "App Group not available", details: nil))
             return
         }
-        
+
         userDefaults.set(folders, forKey: "folders")
         userDefaults.synchronize()
+        result(nil)
+    }
+
+    /// 홈 화면 위젯용 최근 링크 스냅샷 저장 + 위젯 타임라인 갱신
+    private func saveRecentLinks(links: [[String: Any]], result: @escaping FlutterResult) {
+        guard let userDefaults = UserDefaults(suiteName: appGroupId) else {
+            result(FlutterError(code: "NO_APP_GROUP", message: "App Group not available", details: nil))
+            return
+        }
+
+        userDefaults.set(links, forKey: "recentLinks")
+        userDefaults.synchronize()
+
+        if #available(iOS 14.0, *) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         result(nil)
     }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_localizations.dart';
 import 'home/home_screen.dart';
 import 'all/all_screen.dart';
 import 'save_link/save_link_sheet.dart';
@@ -16,12 +17,6 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> {
   int _currentIndex = 0;
 
-  static const List<NavBarItem> _navItems = [
-    NavBarItem(icon: CupertinoIcons.square_grid_2x2),  // 폴더
-    NavBarItem(icon: CupertinoIcons.plus, isCenter: true),  // 링크 추가
-    NavBarItem(icon: CupertinoIcons.list_bullet),  // 전체
-  ];
-
   void _showAddLinkSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -34,6 +29,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
+    final navItems = [
+      NavBarItem(icon: CupertinoIcons.square_grid_2x2, label: s.folders),
+      NavBarItem(icon: CupertinoIcons.plus, label: s.saveLink, isCenter: true),
+      NavBarItem(icon: CupertinoIcons.list_bullet, label: s.allTab),
+    ];
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor, // iOS 시스템 배경색
@@ -47,7 +48,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       extendBody: true,
       bottomNavigationBar: CustomNavBar(
         currentIndex: _currentIndex,
-        items: _navItems,
+        items: navItems,
         onTap: (index) {
           setState(() => _currentIndex = index);
         },

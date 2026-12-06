@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -7,10 +8,13 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'data/models/link_item.dart';
 import 'data/models/folder.dart';
 import 'data/models/tag.dart';
+import 'data/services/backup_service.dart';
+import 'data/services/export_service.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/premium_service.dart';
 import 'presentation/providers/folder_provider.dart';
 import 'presentation/providers/link_provider.dart';
+import 'presentation/providers/premium_provider.dart';
 import 'presentation/providers/settings_provider.dart';
 import 'presentation/providers/tag_provider.dart';
 import 'data/services/share_intent_service.dart';
@@ -33,6 +37,7 @@ final shareIntentServiceProvider = Provider<ShareIntentService>((ref) {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SemanticsBinding.instance.ensureSemantics();
   
   // 상태바 스타일 설정
   SystemChrome.setSystemUIOverlayStyle(
@@ -102,6 +107,21 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
       _syncPendingFolders();
       _checkSharedData();
     }
+    // 백그라운드 진입 시 iCloud 자동 백업 (Pro + 설정 켜짐)
+    if (state == AppLifecycleState.paused && _isInitialized) {
+      _autoBackup();
+    }
+  }
+
+  Future<void> _autoBackup() async {
+    if (!ref.read(isPremiumProvider)) return;
+    if (!ref.read(icloudBackupProvider)) return;
+    final json = ExportService().buildBackupJson(
+      links: ref.read(linksProvider),
+      folders: ref.read(foldersProvider),
+      tags: ref.read(tagsProvider),
+    );
+    await BackupService().backup(json);
   }
 
   Future<void> _checkSharedData() async {
@@ -142,12 +162,14 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
       await ref.read(notificationsEnabledProvider.notifier).init();
       await ref.read(linkReminderProvider.notifier).init();
       await ref.read(appUpdatesProvider.notifier).init();
+      await ref.read(icloudBackupProvider.notifier).init();
       
       // 알림 서비스 초기화
       await NotificationService.instance.init();
       
-      // 프리미엄 서비스 초기화
+      // 프리미엄 서비스 초기화 + 상태 복원/확인/리스너 등록
       await PremiumService.instance.init();
+      await ref.read(isPremiumProvider.notifier).init();
       
       // 기존 리마인더가 있는 링크들의 알림 재등록
       await _reregisterReminders();
@@ -213,6 +235,17 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
     _shareIntentService.saveFoldersToNative(folderList);
   }
 
+  void _saveRecentLinksToNative(List<LinkItem> links) {
+    // 최신순 상위 5개만 위젯에 노출
+    final recent = links.take(5).map((l) => {
+      'title': l.title,
+      'url': l.url,
+      'domain': l.domain ?? '',
+      'createdAt': l.createdAt.toIso8601String(),
+    }).toList();
+    _shareIntentService.saveRecentLinksToNative(recent);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -226,6 +259,13 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
     ref.listen(foldersProvider, (previous, next) {
       if (previous != next) {
         _saveFoldersToNative();
+      }
+    });
+
+    // 링크 변경 감지하여 위젯용 최근 링크 스냅샷 저장
+    ref.listen(linksProvider, (previous, next) {
+      if (previous != next) {
+        _saveRecentLinksToNative(next);
       }
     });
 

@@ -34,6 +34,7 @@ class S {
   String get images => _isEn ? 'Images' : '이미지';
   String get folder => _isEn ? 'Folder' : '폴더';
   String get folders => _isEn ? 'Folders' : '폴더';
+  String get allTab => _isEn ? 'All' : '전체';
   String get undo => _isEn ? 'Undo' : '실행 취소';
   String get color => _isEn ? 'Color' : '색상';
   String get icon => _isEn ? 'Icon' : '아이콘';
@@ -162,6 +163,7 @@ class S {
       : '당신의 의견을 듣고 싶습니다.\n간편히 이메일로 연락 주세요!';
   String get sendEmail => _isEn ? 'Send Email' : '이메일 보내기';
   String get privacyPolicy => _isEn ? 'Privacy Policy' : '개인정보 보호정책';
+  String get close => _isEn ? 'Close' : '닫기';
   String get termsOfService => _isEn ? 'Terms of Service' : '이용약관';
 
   // ── Notification Settings ──
@@ -189,9 +191,41 @@ class S {
       _isEn ? 'Cannot load image' : '이미지를 불러올 수 없습니다';
   String get photoSaved =>
       _isEn ? 'Photo saved to album' : '사진이 앨범에 저장되었습니다';
-  String get networkDownloadPending => _isEn
-      ? 'Network image download coming soon'
-      : '네트워크 이미지 다운로드는 준비 중입니다';
+  String get duplicateLink =>
+      _isEn ? 'This link is already saved' : '이미 저장된 링크입니다';
+  String get importBookmarks =>
+      _isEn ? 'Import Browser Bookmarks' : '브라우저 북마크 가져오기';
+  String get importBookmarksDesc => _isEn
+      ? 'Safari/Chrome bookmarks (HTML) or Pocket (CSV)'
+      : 'Safari/Chrome 북마크(HTML) 또는 Pocket(CSV)';
+  String nLinksImported(int n) =>
+      _isEn ? '$n links imported' : '$n개의 링크를 가져왔습니다';
+  String get nothingToImport =>
+      _isEn ? 'No new links to import' : '가져올 새 링크가 없습니다';
+  String get checkDeadLinks =>
+      _isEn ? 'Find Broken Links' : '깨진 링크 검사';
+  String checkingLinks(int done, int total) =>
+      _isEn ? 'Checking $done of $total...' : '$total개 중 $done개 확인 중...';
+  String get noDeadLinks =>
+      _isEn ? 'All links are working' : '모든 링크가 정상입니다';
+  String nDeadLinksFound(int n) =>
+      _isEn ? '$n broken links found' : '깨진 링크 $n개 발견';
+  String get deleteAll => _isEn ? 'Delete All' : '모두 삭제';
+  String get proFeatureDeadLinkCheck =>
+      _isEn ? 'Broken link detection' : '깨진 링크 검사';
+  String get proFeatureBackup =>
+      _isEn ? 'iCloud auto backup' : 'iCloud 자동 백업';
+  String get icloudBackup =>
+      _isEn ? 'iCloud Auto Backup' : 'iCloud 자동 백업';
+  String get icloudRestore =>
+      _isEn ? 'Restore from iCloud' : 'iCloud에서 복원';
+  String get backupDone =>
+      _isEn ? 'Backed up to iCloud' : 'iCloud에 백업되었습니다';
+  String get backupFailed => _isEn
+      ? 'Backup failed. Check iCloud settings.'
+      : '백업에 실패했습니다. iCloud 설정을 확인해주세요.';
+  String get noBackupFound =>
+      _isEn ? 'No iCloud backup found' : 'iCloud 백업을 찾을 수 없습니다';
   String get imageSaveFailed =>
       _isEn ? 'Failed to save image' : '이미지 저장에 실패했습니다';
 
@@ -253,32 +287,58 @@ class S {
   // ── Premium ──
   String get upgradeToPro => _isEn ? 'Upgrade to Pro' : 'Pro로 업그레이드';
   String get proSubtitle => _isEn
-      ? 'Unlock all features and supercharge\nyour link management'
-      : '모든 기능을 잠금 해제하고\n링크 관리를 강화하세요';
+      ? 'Save without limits, organize faster.'
+      : '제한 없이 저장하고, 더 빠르게 정리하세요.';
+  String get proFeatureUnlimitedLinks =>
+      _isEn ? 'Unlimited saved links' : '무제한 링크 저장';
   String get proFeatureMultiSelect =>
       _isEn ? 'Multi-select (batch delete/move)' : '다중 선택 (일괄 삭제/이동)';
   String get proFeatureTags => _isEn ? 'Tags & Labels' : '태그 및 라벨';
-  String get proFeatureCloud =>
-      _isEn ? 'Cloud backup & sync' : '클라우드 백업 및 동기화';
-  String get proFeatureExport =>
-      _isEn ? 'CSV & Markdown export' : 'CSV 및 Markdown 내보내기';
-  String get proFeatureTheme =>
-      _isEn ? 'Custom themes & app icons' : '커스텀 테마 및 앱 아이콘';
   String get restorePurchase =>
-      _isEn ? 'Restore Purchase' : '구매 복원';
-  String get monthlyPlan => _isEn ? 'Monthly' : '월간';
-  String get yearlyPlan => _isEn ? 'Yearly' : '연간';
-  String get month => _isEn ? 'mo' : '월';
-  String get year => _isEn ? 'yr' : '년';
-  String get save43 => _isEn ? 'Save 43%' : '43% 할인';
+      _isEn ? 'Restore Purchases' : '구매 복원';
+  String get annualPlan => _isEn ? 'Annual' : '연간';
+  String get lifetimePlan => _isEn ? 'Lifetime' : '평생 이용권';
+  String get bestValue => _isEn ? 'Best value' : '최고 가성비';
+  String get payOnceForever =>
+      _isEn ? 'Pay once, yours forever' : '한 번 결제로 평생 사용';
+  String get perYearSuffix => _isEn ? '/year' : '/년';
+  String get continueLabel => _isEn ? 'Continue' : '계속하기';
   String get pro => _isEn ? 'Pro' : 'Pro';
-  String get purchaseNotReady => _isEn
-      ? 'In-app purchase is being prepared'
-      : '인앱 결제를 준비 중입니다';
+  String get purchaseSuccess =>
+      _isEn ? 'You\'re Pro now!' : 'Pro가 되신 것을 환영해요!';
+  String get purchaseError => _isEn
+      ? 'Purchase failed. Please try again.'
+      : '결제에 실패했습니다. 다시 시도해주세요.';
+  String get restoreSuccess =>
+      _isEn ? 'Purchases restored' : '구매 내역이 복원되었습니다';
+  String get restoreNoneFound =>
+      _isEn ? 'No previous purchases found' : '복원할 구매 내역이 없습니다';
+  String get restoreError => _isEn
+      ? 'Restore failed. Please try again.'
+      : '복원에 실패했습니다. 다시 시도해주세요.';
+  String get manageSubscription =>
+      _isEn ? 'Manage Subscription' : '구독 관리';
+  String get purchases => _isEn ? 'Purchases' : '구매';
+  String get annualDisclosure => _isEn
+      ? 'Auto-renews yearly. Charged to your Apple ID; cancel anytime in Settings at least 24h before renewal.'
+      : '연 단위 자동 갱신 구독입니다. Apple ID로 청구되며, 갱신 24시간 전까지 설정에서 언제든 해지할 수 있습니다.';
+  String get lifetimeDisclosure => _isEn
+      ? 'One-time purchase. No subscription.'
+      : '1회 결제 상품입니다. 구독이 아닙니다.';
+  String get termsOfUse => _isEn ? 'Terms of Use' : '이용약관';
+  String get couldNotLoadPrices => _isEn
+      ? 'Couldn\'t load prices. Check your connection.'
+      : '가격 정보를 불러오지 못했습니다. 연결을 확인해주세요.';
+  String get retry => _isEn ? 'Retry' : '다시 시도';
   String get premiumFeature =>
       _isEn ? 'This is a Pro feature' : '프로 전용 기능입니다';
   String get upgradeToPremium =>
       _isEn ? 'Upgrade to Pro' : 'Pro 업그레이드';
+  String linkLimitReachedMessage(int max) => _isEn
+      ? 'You\'ve used all $max free links. Upgrade for unlimited saves.'
+      : '무료 링크 $max개를 모두 사용했어요. 업그레이드하고 무제한으로 저장하세요.';
+  String linkUsage(int n, int max) =>
+      _isEn ? '$n of $max free links used' : '무료 링크 $n/$max개 사용 중';
 
   // ── Multi-select ──
   String get select => _isEn ? 'Select' : '선택';

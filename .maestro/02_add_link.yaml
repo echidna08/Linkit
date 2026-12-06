@@ -1,0 +1,29 @@
+appId: com.linkdrop.app
+name: "링크 추가 테스트"
+---
+
+- launchApp:
+    clearState: true
+
+- waitForAnimationToEnd
+
+# 온보딩 건너뛰기
+- tapOn: "건너뛰기"
+
+- waitForAnimationToEnd
+
+# 중앙 + 버튼 탭
+- tapOn:
+    point: "50%,95%"
+
+- waitForAnimationToEnd
+
+# URL 입력
+- assertVisible: "URL"
+- tapOn: "URL"
+- inputText: "https://github.com"
+
+# 저장
+- tapOn: "저장"
+
+- waitForAnimationToEnd

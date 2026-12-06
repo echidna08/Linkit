@@ -57,6 +57,9 @@ dependencies:
   
   # 크래시 리포팅
   sentry_flutter: ^8.12.0
+
+  # iCloud 백업 (Pro)
+  icloud_storage: ^2.2.0
   purchases_flutter: ^9.12.2
   file_picker: ^10.3.10
   package_info_plus: ^9.0.0

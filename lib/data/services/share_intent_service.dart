@@ -103,6 +103,16 @@ class ShareIntentService {
     }
   }
 
+  /// 홈 화면 위젯용 최근 링크 스냅샷 저장 (위젯 타임라인도 함께 갱신됨)
+  Future<void> saveRecentLinksToNative(
+      List<Map<String, dynamic>> links) async {
+    try {
+      await _channel.invokeMethod('saveRecentLinks', {'links': links});
+    } catch (e) {
+      // Silently ignore (위젯 미설치/미지원 환경)
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getPendingNewFolders() async {
     try {
       final result = await _channel.invokeMethod<List<dynamic>>('getPendingNewFolders');

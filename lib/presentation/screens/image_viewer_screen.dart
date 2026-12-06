@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:gal/gal.dart';
+import 'package:http/http.dart' as http;
 import '../../core/utils/path_utils.dart';
 import '../../core/utils/snackbar_utils.dart';
 import '../../l10n/app_localizations.dart';
@@ -97,22 +98,23 @@ class ImageViewer extends StatelessWidget {
       if (isLocalFilePath(imageUrl)) {
         final file = getFileFromPath(imageUrl);
         await Gal.putImage(file.path, album: 'Linkdrop');
-
-        if (context.mounted) {
-          showIOSSnackBar(
-            context,
-            S.of(context).photoSaved,
-            icon: Icons.check_circle,
-          );
-        }
       } else {
-        if (context.mounted) {
-          showIOSSnackBar(
-            context,
-            S.of(context).networkDownloadPending,
-            icon: Icons.info,
-          );
+        // 네트워크 이미지: 다운로드 후 갤러리에 저장
+        final response = await http
+            .get(Uri.parse(imageUrl))
+            .timeout(const Duration(seconds: 15));
+        if (response.statusCode != 200) {
+          throw Exception('HTTP ${response.statusCode}');
         }
+        await Gal.putImageBytes(response.bodyBytes, album: 'Linkdrop');
+      }
+
+      if (context.mounted) {
+        showIOSSnackBar(
+          context,
+          S.of(context).photoSaved,
+          icon: Icons.check_circle,
+        );
       }
     } catch (e) {
       if (context.mounted) {
