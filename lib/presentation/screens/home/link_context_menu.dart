@@ -6,6 +6,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../data/models/link_item.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../widgets/ink_widgets.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
 import '../../providers/tag_provider.dart';
@@ -20,267 +22,176 @@ class LinkContextMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final folders = ref.watch(foldersProvider);
     final hasReminder =
         link.reminderAt != null && link.reminderAt!.isAfter(DateTime.now());
 
-    final sheetBg = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-    final cardColor = isDark ? const Color(0xFF2C2C2E) : Colors.white;
-    final dividerColor =
-        isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06);
+    final c = AppInk.of(context);
+    final sheetBg = c.paper;
+    final dividerColor = c.line;
+
+    Widget row(_ActionRow r) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [r, Container(height: 1, color: dividerColor)],
+        );
 
     return Container(
       decoration: BoxDecoration(
         color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 핸들 바
-              Container(
-                width: 36,
-                height: 5,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.2)
-                      : Colors.black.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
+              const SheetGrabber(),
 
-              // 링크 미리보기 카드
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.08)
-                            : const Color(0xFFF2F2F7),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        CupertinoIcons.link,
-                        size: 18,
-                        color: isDark ? Colors.white70 : const Color(0xFF8E8E93),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            link.title,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white : Colors.black,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            link.domain ?? link.url,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark
-                                  ? const Color(0xFF8E8E93)
-                                  : const Color(0xFF8E8E93),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // 액션 그룹 (iOS grouped 스타일)
-              Container(
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                clipBehavior: Clip.antiAlias,
+              // 링크 미리보기: 제목과 밑줄 그은 파란 주소
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 10, 0, 18),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _ActionRow(
-                      icon: link.isFavorite
-                          ? CupertinoIcons.star_fill
-                          : CupertinoIcons.star,
-                      label: link.isFavorite
-                          ? S.of(context).removeFromFavorites
-                          : S.of(context).addToFavorites,
-                      isDark: isDark,
-                      onTap: () {
-                        ref.read(linksProvider.notifier).toggleFavorite(link.id);
-                        Navigator.pop(context);
-                      },
-                    ),
-                    _divider(dividerColor),
-                    _ActionRow(
-                      icon: CupertinoIcons.doc_on_doc,
-                      label: S.of(context).copyUrl,
-                      isDark: isDark,
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: link.url));
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(S.of(context).urlCopied),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                    ),
-                    _divider(dividerColor),
-                    _ActionRow(
-                      icon: CupertinoIcons.share,
-                      label: S.of(context).share,
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Share.share(link.url, subject: link.title);
-                      },
-                    ),
-                    _divider(dividerColor),
-                    _ActionRow(
-                      icon: CupertinoIcons.folder,
-                      label: S.of(context).moveToFolder,
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        _showFolderPicker(context, ref, link, folders);
-                      },
-                    ),
-                    _divider(dividerColor),
-                    _ActionRow(
-                      icon: CupertinoIcons.tag,
-                      label: S.of(context).editTags,
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        final isPremium = ref.read(isPremiumProvider);
-                        if (!isPremium) {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => const PaywallSheet(),
-                          );
-                          return;
-                        }
-                        _showTagEditor(context, ref, link);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // 리마인더 그룹
-              Container(
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    _ActionRow(
-                      icon: hasReminder
-                          ? CupertinoIcons.bell_fill
-                          : CupertinoIcons.bell,
-                      label: hasReminder ? S.of(context).changeReminder : S.of(context).setReminder,
-                      trailing: hasReminder
-                          ? Text(
-                              _formatReminderTime(context, link.reminderAt!),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: theme.colorScheme.primary,
-                              ),
-                            )
-                          : null,
-                      isDark: isDark,
-                      onTap: () {
-                        Navigator.pop(context);
-                        _showReminderPicker(context, ref, link);
-                      },
-                    ),
-                    if (hasReminder) ...[
-                      _divider(dividerColor),
-                      _ActionRow(
-                        icon: CupertinoIcons.bell_slash,
-                        label: S.of(context).cancelReminder,
-                        isDark: isDark,
-                        onTap: () {
-                          Navigator.pop(context);
-                          _cancelReminder(context, ref, link);
-                        },
+                    SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        link.title,
+                        style: InkType.headline(c.ink),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      link.domain ?? link.url,
+                      style: InkType.meta(c.accent).copyWith(
+                        fontSize: 14,
+                        decoration: TextDecoration.underline,
+                        decorationColor: c.accent,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
+              Container(height: 1, color: c.ink),
 
-              const SizedBox(height: 10),
-
-              // 삭제 버튼 (별도 그룹)
-              Container(
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _ActionRow(
-                  icon: CupertinoIcons.trash,
-                  label: S.of(context).delete,
+              row(_ActionRow(
+                icon: link.isFavorite
+                    ? CupertinoIcons.star_fill
+                    : CupertinoIcons.star,
+                label: link.isFavorite
+                    ? S.of(context).removeFromFavorites
+                    : S.of(context).addToFavorites,
+                isDark: isDark,
+                onTap: () {
+                  ref.read(linksProvider.notifier).toggleFavorite(link.id);
+                  Navigator.pop(context);
+                },
+              )),
+              row(_ActionRow(
+                icon: CupertinoIcons.doc_on_doc,
+                label: S.of(context).copyUrl,
+                isDark: isDark,
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: link.url));
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(S.of(context).urlCopied),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+              )),
+              row(_ActionRow(
+                icon: CupertinoIcons.share,
+                label: S.of(context).share,
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(context);
+                  Share.share(link.url, subject: link.title);
+                },
+              )),
+              row(_ActionRow(
+                icon: CupertinoIcons.folder,
+                label: S.of(context).moveToFolder,
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(context);
+                  _showFolderPicker(context, ref, link, folders);
+                },
+              )),
+              row(_ActionRow(
+                icon: CupertinoIcons.tag,
+                label: S.of(context).editTags,
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(context);
+                  final isPremium = ref.read(isPremiumProvider);
+                  if (!isPremium) {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const PaywallSheet(),
+                    );
+                    return;
+                  }
+                  _showTagEditor(context, ref, link);
+                },
+              )),
+              row(_ActionRow(
+                icon: hasReminder
+                    ? CupertinoIcons.bell_fill
+                    : CupertinoIcons.bell,
+                label: hasReminder
+                    ? S.of(context).changeReminder
+                    : S.of(context).setReminder,
+                trailing: hasReminder
+                    ? Text(
+                        _formatReminderTime(context, link.reminderAt!),
+                        style: InkType.meta(c.accent),
+                      )
+                    : null,
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(context);
+                  _showReminderPicker(context, ref, link);
+                },
+              )),
+              if (hasReminder)
+                row(_ActionRow(
+                  icon: CupertinoIcons.bell_slash,
+                  label: S.of(context).cancelReminder,
                   isDark: isDark,
-                  isDestructive: true,
                   onTap: () {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final notifier = ref.read(linksProvider.notifier);
-                    final deletedText = S.of(context).linkDeleted;
-                    final undoText = S.of(context).undo;
                     Navigator.pop(context);
-                    _deleteWithUndo(messenger, notifier, link, deletedText, undoText);
+                    _cancelReminder(context, ref, link);
                   },
-                ),
+                )),
+              _ActionRow(
+                icon: CupertinoIcons.trash,
+                label: S.of(context).delete,
+                isDark: isDark,
+                isDestructive: true,
+                onTap: () {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final notifier = ref.read(linksProvider.notifier);
+                  final deletedText = S.of(context).linkDeleted;
+                  final undoText = S.of(context).undo;
+                  Navigator.pop(context);
+                  _deleteWithUndo(messenger, notifier, link, deletedText, undoText);
+                },
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _divider(Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 52),
-      child: Container(height: 0.5, color: color),
     );
   }
 
@@ -339,49 +250,38 @@ class LinkContextMenu extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (context) {
         final sheetBg =
-            isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-        final cardColor = isDark ? const Color(0xFF2C2C2E) : Colors.white;
-        final dividerColor = isDark
-            ? Colors.white.withOpacity(0.08)
-            : Colors.black.withOpacity(0.06);
+            isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF);
+        final cardColor = Colors.transparent;
+        final dividerColor = isDark ? AppInk.dark.line : AppInk.light.line;
 
         return Container(
           decoration: BoxDecoration(
             color: sheetBg,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           ),
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+              padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  const SheetGrabber(),
                   Container(
-                    width: 36,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 16),
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 10, bottom: 16),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.2)
-                          : Colors.black.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(2.5),
+                      border: Border(bottom: BorderSide(color: AppInk.of(context).ink)),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       S.of(context).selectFolder,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : Colors.black,
-                      ),
+                      style: InkType.headline(AppInk.of(context).ink)
+                          .copyWith(fontSize: 22),
                     ),
                   ),
                   Container(
                     decoration: BoxDecoration(
                       color: cardColor,
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: ListView.separated(
@@ -390,8 +290,8 @@ class LinkContextMenu extends ConsumerWidget {
                       padding: EdgeInsets.zero,
                       itemCount: folders.length,
                       separatorBuilder: (_, __) => Padding(
-                        padding: const EdgeInsets.only(left: 52),
-                        child: Container(height: 0.5, color: dividerColor),
+                        padding: EdgeInsets.zero,
+                        child: Container(height: 1, color: dividerColor),
                       ),
                       itemBuilder: (context, index) {
                         final folder = folders[index];
@@ -412,33 +312,20 @@ class LinkContextMenu extends ConsumerWidget {
                             );
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: Color(folder.colorValue)
-                                        .withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Icon(
-                                    CupertinoIcons.folder_fill,
-                                    color: Color(folder.colorValue),
-                                    size: 16,
-                                  ),
+                                Icon(
+                                  CupertinoIcons.folder_fill,
+                                  color: Color(folder.colorValue),
+                                  size: 20,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 14),
                                 Expanded(
                                   child: Text(
                                     folderDisplayName(folder, context),
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black,
+                                    style: InkType.title(AppInk.of(context).ink).copyWith(
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                                     ),
                                   ),
                                 ),
@@ -446,9 +333,7 @@ class LinkContextMenu extends ConsumerWidget {
                                   Icon(
                                     CupertinoIcons.checkmark_alt,
                                     size: 18,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black,
+                                    color: AppInk.of(context).accent,
                                   ),
                               ],
                             ),
@@ -514,18 +399,15 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isDestructive
-        ? CupertinoColors.destructiveRed
-        : (isDark ? Colors.white : Colors.black);
-    final iconColor = isDestructive
-        ? CupertinoColors.destructiveRed
-        : (isDark ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93));
+    final c = isDark ? AppInk.dark : AppInk.light;
+    final textColor = isDestructive ? c.danger : c.ink;
+    final iconColor = isDestructive ? c.danger : c.ink;
 
     return CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(vertical: 15),
         child: Row(
           children: [
             Icon(icon, size: 20, color: iconColor),
@@ -573,35 +455,23 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg =
-        isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-    final cardColor = isDark ? const Color(0xFF2C2C2E) : Colors.white;
-    final dividerColor = isDark
-        ? Colors.white.withOpacity(0.08)
-        : Colors.black.withOpacity(0.06);
+        isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF);
+    final cardColor = Colors.transparent;
+    final dividerColor = isDark ? AppInk.dark.line : AppInk.light.line;
 
     return Container(
       decoration: BoxDecoration(
         color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // 핸들
-              Container(
-                width: 36,
-                height: 5,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.2)
-                      : Colors.black.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
+              const SheetGrabber(),
 
               // 헤더
               Padding(
@@ -616,32 +486,29 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                         child: Icon(
                           CupertinoIcons.chevron_left,
                           size: 20,
-                          color: isDark ? Colors.white : Colors.black,
+                          color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                         ), minimumSize: Size(0, 0),
                       ),
                     if (_showCustomPicker) const SizedBox(width: 8),
                     Text(
                       S.of(context).reminder,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : Colors.black,
-                      ),
+                      style: InkType.headline(AppInk.of(context).ink)
+                          .copyWith(fontSize: 22),
                     ),
                     const Spacer(),
                     if (_showCustomPicker)
                       CupertinoButton(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 7),
-                        color: isDark ? Colors.white : Colors.black,
-                        borderRadius: BorderRadius.circular(18),
+                        color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
+                        borderRadius: BorderRadius.circular(6),
                         onPressed: () => _setReminder(_selectedDateTime),
                         child: Text(
                           S.of(context).save,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.black : Colors.white,
+                            color: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
                           ),
                         ), minimumSize: Size(0, 0),
                       ),
@@ -654,7 +521,7 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                 Container(
                   decoration: BoxDecoration(
                     color: cardColor,
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -669,12 +536,12 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                             DateTime.now().add(const Duration(hours: 1))),
                       ),
                       Padding(
-                        padding: const EdgeInsets.only(left: 52),
+                        padding: EdgeInsets.zero,
                         child:
-                            Container(height: 0.5, color: dividerColor),
+                            Container(height: 1, color: dividerColor),
                       ),
                       _QuickOptionRow(
-                        icon: CupertinoIcons.moon_fill,
+                        icon: CupertinoIcons.moon,
                         label: S.of(context).tonight8pm,
                         sublabel: _formatQuickTime(context, _todayAt(20, 0)),
                         isDark: isDark,
@@ -682,12 +549,12 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                         onTap: () => _setReminder(_todayAt(20, 0)),
                       ),
                       Padding(
-                        padding: const EdgeInsets.only(left: 52),
+                        padding: EdgeInsets.zero,
                         child:
-                            Container(height: 0.5, color: dividerColor),
+                            Container(height: 1, color: dividerColor),
                       ),
                       _QuickOptionRow(
-                        icon: CupertinoIcons.sun_max_fill,
+                        icon: CupertinoIcons.sun_max,
                         label: S.of(context).tomorrowMorning,
                         sublabel: _formatQuickTime(context, _tomorrowAt(9, 0)),
                         isDark: isDark,
@@ -697,13 +564,13 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                Container(height: 1, color: dividerColor),
 
                 // 직접 설정 카드
                 Container(
                   decoration: BoxDecoration(
                     color: cardColor,
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _QuickOptionRow(
@@ -720,7 +587,7 @@ class _ReminderPickerSheetState extends ConsumerState<_ReminderPickerSheet> {
                 Container(
                   decoration: BoxDecoration(
                     color: cardColor,
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: SizedBox(
@@ -826,17 +693,17 @@ class _QuickOptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor = enabled
-        ? (isDark ? Colors.white : Colors.black)
+        ? (isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A))
         : (isDark ? Colors.white24 : Colors.black26);
     final iconColor = enabled
-        ? (isDark ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93))
+        ? (isDark ? const Color(0xFF85858B) : const Color(0xFF85858B))
         : (isDark ? Colors.white12 : Colors.black12);
 
     return CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: enabled ? onTap : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(vertical: 15),
         child: Row(
           children: [
             Icon(icon, size: 20, color: iconColor),
@@ -856,8 +723,8 @@ class _QuickOptionRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   color: isDark
-                      ? const Color(0xFF636366)
-                      : const Color(0xFF8E8E93),
+                      ? const Color(0xFF6B6B70)
+                      : const Color(0xFF85858B),
                 ),
               ),
             if (showChevron)
@@ -865,8 +732,8 @@ class _QuickOptionRow extends StatelessWidget {
                 CupertinoIcons.chevron_right,
                 size: 14,
                 color: isDark
-                    ? const Color(0xFF636366)
-                    : const Color(0xFFC7C7CC),
+                    ? const Color(0xFF6B6B70)
+                    : const Color(0xFFC4C4C8),
               ),
           ],
         ),
@@ -917,8 +784,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tags = ref.watch(tagsProvider);
-    final sheetBg = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-    final cardColor = isDark ? const Color(0xFF2C2C2E) : Colors.white;
+    final sheetBg = isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF);
 
     return Container(
       constraints: BoxConstraints(
@@ -926,42 +792,33 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
       ),
       decoration: BoxDecoration(
         color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 36, height: 5,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
+              const SheetGrabber(),
               Row(
                 children: [
                   Text(
                     S.of(context).editTags,
-                    style: TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
+                    style: InkType.headline(AppInk.of(context).ink)
+                        .copyWith(fontSize: 22),
                   ),
                   const Spacer(),
                   CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    color: isDark ? Colors.white : Colors.black,
-                    borderRadius: BorderRadius.circular(18),
+                    color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
+                    borderRadius: BorderRadius.circular(6),
                     onPressed: _saveTags,
                     child: Text(
                       S.of(context).save,
                       style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.black : Colors.white,
+                        color: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
                       ),
                     ), minimumSize: Size(0, 0),
                   ),
@@ -970,10 +827,8 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
               const SizedBox(height: 14),
               // New tag input
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(10),
+                  border: Border(bottom: BorderSide(color: AppInk.of(context).ink)),
                 ),
                 child: Row(
                   children: [
@@ -983,10 +838,12 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                         decoration: InputDecoration(
                           hintText: S.of(context).enterTagName,
                           border: InputBorder.none,
-                          hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintStyle: InkType.body(AppInk.of(context).ink3).copyWith(fontSize: 17),
                         ),
                         style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
+                          color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                         ),
                       ),
                     ),
@@ -994,8 +851,8 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                       padding: EdgeInsets.zero,
                       onPressed: _addNewTag,
                       child: Icon(
-                        CupertinoIcons.plus_circle_fill,
-                        color: isDark ? Colors.white : Colors.black,
+                        CupertinoIcons.plus,
+                        color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                         size: 24,
                       ), minimumSize: Size(36, 36),
                     ),
@@ -1006,10 +863,10 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
               // Tags list
               if (tags.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(
                     S.of(context).noTags,
-                    style: const TextStyle(color: Color(0xFF8E8E93), fontSize: 15),
+                    style: const TextStyle(color: Color(0xFF85858B), fontSize: 15),
                   ),
                 )
               else
@@ -1031,14 +888,11 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                           });
                         },
                         child: Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 15),
                           decoration: BoxDecoration(
-                            color: cardColor,
-                            borderRadius: BorderRadius.circular(10),
-                            border: isSelected
-                                ? Border.all(color: Color(tag.colorValue), width: 2)
-                                : null,
+                            border: Border(
+                              bottom: BorderSide(color: AppInk.of(context).line),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -1053,9 +907,8 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                               Expanded(
                                 child: Text(
                                   tag.name,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    color: isDark ? Colors.white : Colors.black,
+                                  style: InkType.title(AppInk.of(context).ink).copyWith(
+                                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                                   ),
                                 ),
                               ),
@@ -1063,7 +916,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                                 Icon(
                                   CupertinoIcons.checkmark,
                                   size: 18,
-                                  color: Color(tag.colorValue),
+                                  color: AppInk.of(context).accent,
                                 ),
                               const SizedBox(width: 8),
                               GestureDetector(
@@ -1071,7 +924,7 @@ class _TagEditorSheetState extends ConsumerState<_TagEditorSheet> {
                                 child: const Icon(
                                   CupertinoIcons.xmark_circle,
                                   size: 18,
-                                  color: Color(0xFF8E8E93),
+                                  color: Color(0xFF85858B),
                                 ),
                               ),
                             ],

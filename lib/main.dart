@@ -273,7 +273,7 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         home: Scaffold(
-          backgroundColor: const Color(0xFF000000), // iOS 다크 배경
+          backgroundColor: const Color(0xFF0B0B0D), // iOS 다크 배경
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -282,18 +282,18 @@ class _AppInitializerState extends ConsumerState<AppInitializer> with WidgetsBin
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0091FF).withOpacity(0.2), // iOS 파란색
+                    color: const Color(0xFF1A1AFF).withOpacity(0.2), // iOS 파란색
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Icon(
                     Icons.link,
                     size: 40,
-                    color: Color(0xFF0091FF), // iOS 파란색 (다크 모드)
+                    color: Color(0xFF1A1AFF), // iOS 파란색 (다크 모드)
                   ),
                 ),
                 const SizedBox(height: 24),
                 const CircularProgressIndicator(
-                  color: Color(0xFF0091FF), // iOS 파란색 (다크 모드)
+                  color: Color(0xFF1A1AFF), // iOS 파란색 (다크 모드)
                 ),
               ],
             ),

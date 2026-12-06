@@ -36,8 +36,8 @@ void showIOSSnackBar(
       ),
       behavior: SnackBarBehavior.floating,
       backgroundColor: isDark
-          ? const Color(0xFF2C2C2E).withOpacity(0.95)
-          : const Color(0xFFF2F2F7).withOpacity(0.95),
+          ? const Color(0xFF202024).withOpacity(0.95)
+          : const Color(0xFFFFFFFF).withOpacity(0.95),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),

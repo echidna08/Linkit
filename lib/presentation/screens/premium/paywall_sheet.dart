@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/ink_widgets.dart';
+import '../../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -9,7 +11,6 @@ import '../../../core/utils/snackbar_utils.dart';
 import '../../../data/services/premium_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers/premium_provider.dart';
-import '../../widgets/star_particle_background.dart';
 
 class PaywallSheet extends ConsumerStatefulWidget {
   /// 제한 도달 등 페이월을 연 맥락을 타이틀 아래에 표시 (예: "무료 링크 50개를 모두 사용했어요")
@@ -116,13 +117,12 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final s = S.of(context);
 
-    // 루트 배경은 하단 섹션과 같은 색 — 콘텐츠가 짧아도 남색이 새어 나오지 않는다.
-    final surface = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final c = AppInk.of(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: c.paper,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
@@ -131,133 +131,49 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ── 다크 히어로 ──
-              Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(24),
-                    bottom: Radius.circular(24),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
+              const SheetGrabber(),
+              // 제목 줄: 왼쪽 큰 제목, 오른쪽 닫기
+              Padding(
+                padding: const EdgeInsets.fromLTRB(kGutter, 8, 12, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Positioned.fill(
-                      child: StarParticleBackground(height: 300),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'LINKDROP PRO',
+                            style: InkType.label(c.accent)
+                                .copyWith(letterSpacing: 1.2),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(s.upgradeToPro, style: InkType.display(c.ink)),
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.contextMessage ?? s.proSubtitle,
+                            style: InkType.body(c.ink2),
+                          ),
+                        ],
+                      ),
                     ),
-                    Column(
-                      children: [
-                        // 그래버 + 닫기
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.3),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: Semantics(
-                                  label: s.close,
-                                  button: true,
-                                  child: GestureDetector(
-                                    onTap: () => Navigator.pop(context),
-                                    child: Container(
-                                      width: 30,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.15),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        CupertinoIcons.xmark,
-                                        size: 14,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(32, 26, 32, 32),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFFFD700),
-                                      Color(0xFFFFA500)
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(19),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFFFD700)
-                                          .withOpacity(0.35),
-                                      blurRadius: 22,
-                                      spreadRadius: 1,
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  CupertinoIcons.star_fill,
-                                  size: 38,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              Text(
-                                s.upgradeToPro,
-                                style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: -0.5,
-                                  color: Colors.white,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                widget.contextMessage ?? s.proSubtitle,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: Colors.white.withOpacity(0.72),
-                                  height: 1.45,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    HeaderIconButton(
+                      icon: CupertinoIcons.xmark,
+                      semanticLabel: s.close,
+                      onTap: () => Navigator.pop(context),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                child: Container(height: 1, color: c.ink),
+              ),
 
               // ── 하단: 기능 + 플랜 ──
               Padding(
-                padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
+                padding: const EdgeInsets.fromLTRB(kGutter, 0, kGutter, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -267,22 +183,22 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       isDark: isDark,
                     ),
                     _FeatureRow(
-                      icon: CupertinoIcons.checkmark_square_fill,
+                      icon: CupertinoIcons.checkmark_square,
                       text: s.proFeatureMultiSelect,
                       isDark: isDark,
                     ),
                     _FeatureRow(
-                      icon: CupertinoIcons.tag_fill,
+                      icon: CupertinoIcons.tag,
                       text: s.proFeatureTags,
                       isDark: isDark,
                     ),
                     _FeatureRow(
-                      icon: CupertinoIcons.link_circle_fill,
+                      icon: CupertinoIcons.link,
                       text: s.proFeatureDeadLinkCheck,
                       isDark: isDark,
                     ),
                     _FeatureRow(
-                      icon: CupertinoIcons.cloud_upload_fill,
+                      icon: CupertinoIcons.cloud_upload,
                       text: s.proFeatureBackup,
                       isDark: isDark,
                     ),
@@ -334,17 +250,17 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                               : _purchase,
                           style: ElevatedButton.styleFrom(
                             backgroundColor:
-                                isDark ? Colors.white : Colors.black,
+                                isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                             foregroundColor:
-                                isDark ? Colors.black : Colors.white,
+                                isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: _purchasing
                               ? CupertinoActivityIndicator(
-                                  color: isDark ? Colors.black : Colors.white)
+                                  color: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF))
                               : Text(
                                   s.continueLabel,
                                   style: const TextStyle(
@@ -361,7 +277,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                             s.restorePurchase,
                             style: const TextStyle(
                               fontSize: 14,
-                              color: Color(0xFF8E8E93),
+                              color: Color(0xFF85858B),
                             ),
                           ),
                         ),
@@ -373,7 +289,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                             : s.annualDisclosure,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF85858B),
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -392,7 +308,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                           const Text(
                             '  ·  ',
                             style: TextStyle(
-                                fontSize: 12, color: Color(0xFF8E8E93)),
+                                fontSize: 12, color: Color(0xFF85858B)),
                           ),
                           _LegalLink(
                             text: s.privacyPolicy,
@@ -416,15 +332,15 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 26),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppInk.of(context).line),
       ),
       child: Column(
         children: [
           const Icon(
             CupertinoIcons.wifi_exclamationmark,
             size: 26,
-            color: Color(0xFF8E8E93),
+            color: Color(0xFF85858B),
           ),
           const SizedBox(height: 10),
           Padding(
@@ -434,7 +350,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               style: TextStyle(
                 fontSize: 15,
                 height: 1.4,
-                color: isDark ? Colors.white70 : const Color(0xFF636366),
+                color: isDark ? Colors.white70 : const Color(0xFF6B6B70),
               ),
               textAlign: TextAlign.center,
             ),
@@ -447,7 +363,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFF0091FF) : const Color(0xFF0088FF),
+                color: AppInk.of(context).accent,
               ),
             ),
           ),
@@ -470,21 +386,17 @@ class _FeatureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    final c = AppInk.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.line)),
+      ),
       child: Row(
         children: [
-          Icon(icon, size: 22, color: const Color(0xFFFFCC00)),
+          Icon(icon, size: 20, color: c.ink),
           const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 16,
-                color: isDark ? Colors.white : Colors.black,
-              ),
-            ),
-          ),
+          Expanded(child: Text(text, style: InkType.body(c.ink))),
         ],
       ),
     );
@@ -514,7 +426,7 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = isDark ? Colors.white : Colors.black;
+    final accent = isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A);
     return Semantics(
       label: '$title $price${priceSuffix ?? ''}',
       button: true,
@@ -525,13 +437,13 @@ class _PlanCard extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected ? accent : Colors.transparent,
-              width: 1.5,
+              color: selected ? accent : AppInk.of(context).line,
+              width: selected ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -541,7 +453,7 @@ class _PlanCard extends StatelessWidget {
                     ? CupertinoIcons.checkmark_circle_fill
                     : CupertinoIcons.circle,
                 size: 22,
-                color: selected ? accent : const Color(0xFF8E8E93),
+                color: selected ? accent : const Color(0xFF85858B),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -555,24 +467,20 @@ class _PlanCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black,
+                            color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                           ),
                         ),
                         if (badge != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF9500),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
                             child: Text(
                               badge!,
-                              style: const TextStyle(
-                                fontSize: 11,
+                              style: TextStyle(
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: AppInk.of(context).accent,
+                                decoration: TextDecoration.underline,
+                                decorationColor: AppInk.of(context).accent,
                               ),
                             ),
                           ),
@@ -585,7 +493,7 @@ class _PlanCard extends StatelessWidget {
                         subtitle!,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF85858B),
                         ),
                       ),
                     ],
@@ -600,7 +508,7 @@ class _PlanCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    color: isDark ? Colors.white : Colors.black,
+                    color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                   ),
                   children: [
                     if (priceSuffix != null)
@@ -609,7 +517,7 @@ class _PlanCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF8E8E93),
+                          color: Color(0xFF85858B),
                         ),
                       ),
                   ],
@@ -640,9 +548,9 @@ class _LegalLink extends StatelessWidget {
         text,
         style: const TextStyle(
           fontSize: 12,
-          color: Color(0xFF8E8E93),
+          color: Color(0xFF85858B),
           decoration: TextDecoration.underline,
-          decorationColor: Color(0xFF8E8E93),
+          decorationColor: Color(0xFF85858B),
         ),
       ),
     );

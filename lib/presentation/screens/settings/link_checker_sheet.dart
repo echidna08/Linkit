@@ -107,7 +107,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
       constraints: BoxConstraints(maxHeight: screenHeight * 0.75),
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         top: false,
@@ -131,12 +131,12 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFFD92D20).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Icon(
                       CupertinoIcons.link_circle,
-                      color: Color(0xFFFF3B30),
+                      color: Color(0xFFD92D20),
                       size: 22,
                     ),
                   ),
@@ -157,7 +157,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                         s.deleteAll,
                         style: const TextStyle(
                           fontSize: 15,
-                          color: Color(0xFFFF3B30),
+                          color: Color(0xFFD92D20),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -176,8 +176,8 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                         value: _total == 0 ? null : _done / _total,
                         minHeight: 4,
                         backgroundColor: isDark
-                            ? const Color(0xFF2C2C2E)
-                            : const Color(0xFFE5E5EA),
+                            ? const Color(0xFF202024)
+                            : const Color(0xFFE6E6E8),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -185,7 +185,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                       s.checkingLinks(_done, _total),
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF85858B),
                       ),
                     ),
                   ],
@@ -199,14 +199,14 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                     const Icon(
                       CupertinoIcons.checkmark_circle,
                       size: 44,
-                      color: Color(0xFF30D158),
+                      color: Color(0xFF1F9D55),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       s.noDeadLinks,
                       style: TextStyle(
                         fontSize: 16,
-                        color: isDark ? Colors.white : Colors.black,
+                        color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -222,7 +222,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                     s.nDeadLinksFound(_dead.length),
                     style: const TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF8E8E93),
+                      color: Color(0xFF85858B),
                     ),
                   ),
                 ),
@@ -240,8 +240,8 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                     return Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        color: isDark ? const Color(0xFF161618) : const Color(0xFFF5F5F6),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         children: [
@@ -249,7 +249,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF3B30).withOpacity(0.1),
+                              color: const Color(0xFFD92D20).withOpacity(0.1),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text(
@@ -257,7 +257,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFFF3B30),
+                                color: Color(0xFFD92D20),
                               ),
                             ),
                           ),
@@ -274,7 +274,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                                     fontSize: 15,
                                     fontWeight: FontWeight.w500,
                                     color:
-                                        isDark ? Colors.white : Colors.black,
+                                        isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -284,7 +284,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF8E8E93),
+                                    color: Color(0xFF85858B),
                                   ),
                                 ),
                               ],
@@ -296,7 +296,7 @@ class _LinkCheckerSheetState extends ConsumerState<LinkCheckerSheet> {
                             child: const Icon(
                               CupertinoIcons.trash,
                               size: 20,
-                              color: Color(0xFFFF3B30),
+                              color: Color(0xFFD92D20),
                             ),
                           ),
                         ],

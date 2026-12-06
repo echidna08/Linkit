@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../widgets/ink_widgets.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/link_provider.dart';
 import '../../providers/folder_provider.dart';
@@ -18,7 +20,6 @@ import '../../../data/services/export_service.dart';
 import '../../../data/services/premium_service.dart';
 import '../../providers/link_limit_provider.dart';
 import '../../providers/premium_provider.dart';
-import '../../widgets/star_particle_background.dart';
 import '../../widgets/success_overlay.dart';
 import '../premium/paywall_sheet.dart';
 import 'link_checker_sheet.dart';
@@ -56,52 +57,27 @@ class SettingsSheet extends ConsumerWidget {
     final icloudBackup = ref.watch(icloudBackupProvider);
 
     return Material(
-      color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+      color: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         height: screenHeight * 0.92,
         child: Column(
         children: [
-          // 핸들 바
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(top: 10, bottom: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF8E8E93).withOpacity(0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          // 헤더
+          const SheetGrabber(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(kGutter, 8, 12, 12),
             child: Row(
               children: [
-                Text(
-                  S.of(context).settings,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
+                Expanded(
+                  child: Text(
+                    S.of(context).settings,
+                    style: InkType.display(AppInk.of(context).ink).copyWith(fontSize: 28),
                   ),
                 ),
-                const Spacer(),
-                GestureDetector(
+                HeaderIconButton(
+                  icon: CupertinoIcons.xmark,
                   onTap: () => Navigator.pop(context),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E5EA),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      CupertinoIcons.xmark,
-                      size: 14,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -130,8 +106,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildSwitchTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.moon_fill,
-                      iconBgColor: const Color(0xFF5856D6),
+                      icon: CupertinoIcons.moon,
+                      iconBgColor: const Color(0xFF6B6B70),
                       title: S.of(context).darkMode,
                       value: themeMode == ThemeMode.dark,
                       onChanged: (value) {
@@ -154,10 +130,10 @@ class SettingsSheet extends ConsumerWidget {
                     _buildSwitchTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.compass_fill,
+                      icon: CupertinoIcons.compass,
                       iconBgColor: isDark 
-                          ? const Color(0xFF0091FF)
-                          : const Color(0xFF0088FF),
+                          ? const Color(0xFF1A1AFF)
+                          : const Color(0xFF1A1AFF),
                       title: S.of(context).openInExternalBrowser,
                       value: openInExternal,
                       onChanged: (value) {
@@ -169,8 +145,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildNavigationTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.link_circle_fill,
-                      iconBgColor: const Color(0xFFFF3B30),
+                      icon: CupertinoIcons.link,
+                      iconBgColor: const Color(0xFFD92D20),
                       title: S.of(context).checkDeadLinks,
                       onTap: () {
                         if (!isPremium) {
@@ -198,7 +174,7 @@ class SettingsSheet extends ConsumerWidget {
                       context,
                       isDark,
                       icon: CupertinoIcons.arrow_counterclockwise,
-                      iconBgColor: const Color(0xFFFF9500),
+                      iconBgColor: const Color(0xFF1A1AFF),
                       title: S.of(context).restorePurchase,
                       onTap: () => _restorePurchases(context, ref),
                     ),
@@ -207,8 +183,8 @@ class SettingsSheet extends ConsumerWidget {
                       _buildNavigationTile(
                         context,
                         isDark,
-                        icon: CupertinoIcons.star_fill,
-                        iconBgColor: const Color(0xFFFFCC00),
+                        icon: CupertinoIcons.star,
+                        iconBgColor: const Color(0xFF1A1AFF),
                         title: S.of(context).manageSubscription,
                         onTap: () => launchUrl(
                           Uri.parse(AppConstants.manageSubscriptionsUrl),
@@ -228,8 +204,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildNavigationTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.bell_fill,
-                      iconBgColor: const Color(0xFFFF3B30),
+                      icon: CupertinoIcons.bell,
+                      iconBgColor: const Color(0xFFD92D20),
                       title: S.of(context).pushNotificationSettings,
                       onTap: () {
                         Navigator.pop(context); // 바텀시트 닫기
@@ -244,7 +220,7 @@ class SettingsSheet extends ConsumerWidget {
                       context,
                       isDark,
                       icon: CupertinoIcons.square_arrow_up,
-                      iconBgColor: const Color(0xFF5856D6),
+                      iconBgColor: const Color(0xFF6B6B70),
                       title: S.of(context).exportData,
                       onTap: () => _exportData(context, ref),
                     ),
@@ -253,7 +229,7 @@ class SettingsSheet extends ConsumerWidget {
                       context,
                       isDark,
                       icon: CupertinoIcons.square_arrow_down,
-                      iconBgColor: const Color(0xFF30D158),
+                      iconBgColor: const Color(0xFF1F9D55),
                       title: S.of(context).importData,
                       onTap: () => _importData(context, ref),
                     ),
@@ -262,7 +238,7 @@ class SettingsSheet extends ConsumerWidget {
                       context,
                       isDark,
                       icon: CupertinoIcons.globe,
-                      iconBgColor: const Color(0xFFFF9500),
+                      iconBgColor: const Color(0xFF1A1AFF),
                       title: S.of(context).importBookmarks,
                       onTap: () => _importBookmarks(context, ref),
                     ),
@@ -270,8 +246,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildSwitchTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.cloud_upload_fill,
-                      iconBgColor: const Color(0xFF0088FF),
+                      icon: CupertinoIcons.cloud_upload,
+                      iconBgColor: const Color(0xFF1A1AFF),
                       title: S.of(context).icloudBackup,
                       value: isPremium && icloudBackup,
                       onChanged: (value) {
@@ -288,8 +264,8 @@ class SettingsSheet extends ConsumerWidget {
                       _buildNavigationTile(
                         context,
                         isDark,
-                        icon: CupertinoIcons.cloud_download_fill,
-                        iconBgColor: const Color(0xFF30D158),
+                        icon: CupertinoIcons.cloud_download,
+                        iconBgColor: const Color(0xFF1F9D55),
                         title: S.of(context).icloudRestore,
                         onTap: () => _restoreFromICloud(context, ref),
                       ),
@@ -306,8 +282,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildNavigationTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.news_solid,
-                      iconBgColor: const Color(0xFF30D158),
+                      icon: CupertinoIcons.news,
+                      iconBgColor: const Color(0xFF1F9D55),
                       title: S.of(context).announcements,
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -322,7 +298,7 @@ class SettingsSheet extends ConsumerWidget {
                     _buildNavigationTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.bubble_left_fill,
+                      icon: CupertinoIcons.bubble_left,
                       iconBgColor: const Color(0xFF00C7BE),
                       title: S.of(context).contactUs,
                       onTap: () => _sendFeedback(context),
@@ -331,8 +307,8 @@ class SettingsSheet extends ConsumerWidget {
                     _buildNavigationTile(
                       context,
                       isDark,
-                      icon: CupertinoIcons.doc_text_fill,
-                      iconBgColor: const Color(0xFF8E8E93),
+                      icon: CupertinoIcons.doc_text,
+                      iconBgColor: const Color(0xFF85858B),
                       title: S.of(context).openSourceLicenses,
                       onTap: () => showLicensePage(
                         context: context,
@@ -377,7 +353,7 @@ class SettingsSheet extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black,
+                            color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -385,7 +361,7 @@ class SettingsSheet extends ConsumerWidget {
                           '${S.of(context).version} $appVersion',
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF8E8E93),
+                            color: const Color(0xFF85858B),
                           ),
                         ),
                       ],
@@ -406,44 +382,21 @@ class SettingsSheet extends ConsumerWidget {
     return GestureDetector(
       onTap: () => _showPaywall(context),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        margin: const EdgeInsets.fromLTRB(kGutter, 4, kGutter, 12),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1A1A2E), Color(0xFF16213E)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+          color: const Color(0xFF0A0A0A),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isDark ? const Color(0xFF2E2E33) : const Color(0xFF0A0A0A),
           ),
-          borderRadius: BorderRadius.circular(12),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            const Positioned.fill(
-              child: StarParticleBackground(height: 72, compact: true),
-            ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
               child: Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFFD700).withOpacity(0.3),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(CupertinoIcons.star_fill,
-                        color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,61 +467,39 @@ class SettingsSheet extends ConsumerWidget {
 
   Widget _buildCompactStatsCard(BuildContext context, WidgetRef ref, bool isDark, int linkCount, int folderCount) {
     final limit = ref.watch(linkLimitProvider);
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16), // 충분한 터치 영역
-      decoration: BoxDecoration(
-        color: isDark
-          ? const Color(0xFF1C1C1E)  // iOS systemGray6Dark
-          : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
+    final c = AppInk.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kGutter, 12, kGutter, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatItem(isDark, '$linkCount', S.of(context).savedLinks),
-              Container(
-                width: 1,
-                height: 30,
-                color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
-              ),
-              _buildStatItem(isDark, '$folderCount', S.of(context).folders),
+              Expanded(child: _buildStatItem(isDark, '$linkCount', S.of(context).savedLinks)),
+              Expanded(child: _buildStatItem(isDark, '$folderCount', S.of(context).folders)),
             ],
           ),
           // 무료 티어 사용량 (탭 → 페이월)
           if (!limit.isPremium) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _showPaywall(context),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: (limit.count / limit.limit).clamp(0.0, 1.0),
-                      minHeight: 4,
-                      backgroundColor: isDark
-                          ? const Color(0xFF2C2C2E)
-                          : const Color(0xFFF2F2F7),
-                      valueColor: AlwaysStoppedAnimation(
-                        limit.isNearLimit
-                            ? const Color(0xFFFF9500)
-                            : (isDark
-                                ? const Color(0xFF0091FF)
-                                : const Color(0xFF0088FF)),
-                      ),
+                  LinearProgressIndicator(
+                    value: (limit.count / limit.limit).clamp(0.0, 1.0),
+                    minHeight: 2,
+                    backgroundColor: c.line,
+                    valueColor: AlwaysStoppedAnimation(
+                      limit.isNearLimit ? c.accent : c.ink,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     S.of(context).linkUsage(limit.count, limit.limit),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF8E8E93),
-                    ),
+                    style: InkType.meta(c.ink2),
                   ),
                 ],
               ),
@@ -580,26 +511,13 @@ class SettingsSheet extends ConsumerWidget {
   }
 
   Widget _buildStatItem(bool isDark, String value, String label) {
+    final c = isDark ? AppInk.dark : AppInk.light;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: isDark 
-              ? const Color(0xFF0091FF)  // iOS 파란색 (다크)
-              : const Color(0xFF0088FF), // iOS 파란색 (라이트)
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12, // iOS 최소 크기
-            color: const Color(0xFF8E8E93), // iOS systemGray
-          ),
-        ),
+        Text(value, style: InkType.numeral(c.ink, size: 40).copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.5)),
+        const SizedBox(height: 4),
+        Text(label, style: InkType.meta(c.ink2)),
       ],
     );
   }
@@ -608,29 +526,19 @@ class SettingsSheet extends ConsumerWidget {
     required String title,
     required List<Widget> children,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 24, 16, 8),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 13, // iOS 최소 크기
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF8E8E93), // iOS systemGray
-            ),
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(children: children),
-        ),
-      ],
+    final c = AppInk.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kGutter, 36, kGutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: InkType.label(c.ink3)),
+          const SizedBox(height: 10),
+          const Hairline(),
+          ...children,
+          const Hairline(),
+        ],
+      ),
     );
   }
 
@@ -712,34 +620,33 @@ class SettingsSheet extends ConsumerWidget {
       },
       child: Container(
         color: Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Row(
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: const Color(0xFF34C759),
-                borderRadius: BorderRadius.circular(7),
+            SizedBox(
+              width: 26,
+              child: Icon(
+                CupertinoIcons.globe,
+                size: 21,
+                color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
               ),
-              child: const Icon(CupertinoIcons.globe, size: 18, color: Colors.white),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 s.language,
                 style: TextStyle(
                   fontSize: 16,
-                  color: isDark ? Colors.white : Colors.black,
+                  color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                 ),
               ),
             ),
             Text(
               currentLabel,
-              style: const TextStyle(fontSize: 15, color: Color(0xFF8E8E93)),
+              style: const TextStyle(fontSize: 15, color: Color(0xFF85858B)),
             ),
             const SizedBox(width: 4),
-            const Icon(CupertinoIcons.chevron_right, size: 14, color: Color(0xFF8E8E93)),
+            const Icon(CupertinoIcons.chevron_right, size: 14, color: Color(0xFF85858B)),
           ],
         ),
       ),
@@ -754,20 +661,15 @@ class SettingsSheet extends ConsumerWidget {
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
+          SizedBox(
+            width: 26,
             child: Icon(
               icon,
-              size: 18,
-              color: Colors.white,
+              size: 21,
+              color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
             ),
           ),
           const SizedBox(width: 12),
@@ -775,14 +677,14 @@ class SettingsSheet extends ConsumerWidget {
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 17, // iOS 기본 텍스트 크기
-                color: isDark ? Colors.white : Colors.black,
+                fontSize: 16,
+                color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
               ),
             ),
           ),
           CupertinoSwitch(
             value: value,
-            activeColor: const Color(0xFF30D158), // iOS 초록색 (다크 모드) RGB(48,209,88)
+            activeColor: const Color(0xFF1A1AFF), // iOS 초록색 (다크 모드) RGB(48,209,88)
             onChanged: onChanged,
           ),
         ],
@@ -799,20 +701,15 @@ class SettingsSheet extends ConsumerWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                borderRadius: BorderRadius.circular(8),
-              ),
+            SizedBox(
+              width: 26,
               child: Icon(
                 icon,
-                size: 18,
-                color: Colors.white,
+                size: 21,
+                color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
               ),
             ),
             const SizedBox(width: 12),
@@ -820,15 +717,15 @@ class SettingsSheet extends ConsumerWidget {
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 17, // iOS 기본 텍스트 크기
-                  color: isDark ? Colors.white : Colors.black,
+                  fontSize: 16,
+                  color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                 ),
               ),
             ),
             Icon(
               CupertinoIcons.chevron_right,
               size: 16,
-              color: const Color(0xFF8E8E93), // iOS systemGray
+              color: const Color(0xFF85858B), // iOS systemGray
             ),
           ],
         ),
@@ -837,12 +734,9 @@ class SettingsSheet extends ConsumerWidget {
   }
 
   Widget _buildDivider(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 60),
-      child: Divider(
-        height: 1,
-        color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
-      ),
+    return Container(
+      height: 1,
+      color: (isDark ? AppInk.dark : AppInk.light).line,
     );
   }
 
@@ -1136,7 +1030,7 @@ class _AboutSheet extends StatelessWidget {
     return Container(
       height: sheetHeight,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        color: isDark ? const Color(0xFF161618) : const Color(0xFFF5F5F6),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -1147,7 +1041,7 @@ class _AboutSheet extends StatelessWidget {
             height: 4,
             margin: const EdgeInsets.only(top: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF8E8E93).withOpacity(0.3),
+              color: const Color(0xFF85858B).withOpacity(0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1163,14 +1057,14 @@ class _AboutSheet extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF3A3A3C)
-                        : const Color(0xFFE5E5EA),
+                        ? const Color(0xFF2E2E33)
+                        : const Color(0xFFE6E6E8),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     CupertinoIcons.xmark,
                     size: 14,
-                    color: isDark ? Colors.white : Colors.black,
+                    color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                   ),
                 ),
               ),
@@ -1210,7 +1104,7 @@ class _AboutSheet extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black,
+                      color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                       height: 1.3,
                     ),
                     textAlign: TextAlign.center,
@@ -1276,9 +1170,9 @@ class _AboutSheet extends StatelessWidget {
                           S.of(context).privacyPolicy,
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF8E8E93),
+                            color: const Color(0xFF85858B),
                             decoration: TextDecoration.underline,
-                            decorationColor: const Color(0xFF8E8E93),
+                            decorationColor: const Color(0xFF85858B),
                           ),
                         ),
                       ),
@@ -1288,7 +1182,7 @@ class _AboutSheet extends StatelessWidget {
                           '·',
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF8E8E93),
+                            color: const Color(0xFF85858B),
                           ),
                         ),
                       ),
@@ -1303,9 +1197,9 @@ class _AboutSheet extends StatelessWidget {
                           S.of(context).termsOfService,
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF8E8E93),
+                            color: const Color(0xFF85858B),
                             decoration: TextDecoration.underline,
-                            decorationColor: const Color(0xFF8E8E93),
+                            decorationColor: const Color(0xFF85858B),
                           ),
                         ),
                       ),
@@ -1334,8 +1228,8 @@ class _AboutSheet extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF2C2C2E)
-            : const Color(0xFFF2F2F7),
+            ? const Color(0xFF202024)
+            : const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -1345,7 +1239,7 @@ class _AboutSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
             ),
             textAlign: TextAlign.center,
           ),
@@ -1355,7 +1249,7 @@ class _AboutSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               height: 1.5,
-              color: const Color(0xFF8E8E93),
+              color: const Color(0xFF85858B),
             ),
             textAlign: TextAlign.center,
           ),
@@ -1367,11 +1261,11 @@ class _AboutSheet extends StatelessWidget {
                 ? OutlinedButton(
                     onPressed: onPressed,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: isDark ? Colors.white : Colors.black,
+                      foregroundColor: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                       side: BorderSide(
                         color: isDark
-                            ? const Color(0xFF48484A)
-                            : const Color(0xFFD1D1D6),
+                            ? const Color(0xFF46464C)
+                            : const Color(0xFFD4D4D8),
                         width: 1.5,
                       ),
                       shape: RoundedRectangleBorder(
@@ -1389,8 +1283,8 @@ class _AboutSheet extends StatelessWidget {
                 : ElevatedButton(
                     onPressed: onPressed,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark ? Colors.white : Colors.black,
-                      foregroundColor: isDark ? Colors.black : Colors.white,
+                      backgroundColor: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
+                      foregroundColor: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -1427,9 +1321,9 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
     final appUpdates = ref.watch(appUpdatesProvider);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7),
+      backgroundColor: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7),
+        backgroundColor: isDark ? const Color(0xFF0B0B0D) : const Color(0xFFFFFFFF),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -1450,7 +1344,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                color: isDark ? const Color(0xFF161618) : const Color(0xFFF5F5F6),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -1459,7 +1353,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30),
+                      color: const Color(0xFFD92D20),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
@@ -1478,7 +1372,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black,
+                            color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1486,7 +1380,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                           S.of(context).enableNotificationsSubtitle,
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF8E8E93),
+                            color: const Color(0xFF85858B),
                           ),
                         ),
                       ],
@@ -1494,7 +1388,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                   ),
                   CupertinoSwitch(
                     value: notifEnabled,
-                    activeColor: const Color(0xFF30D158),
+                    activeColor: const Color(0xFF1A1AFF),
                     onChanged: (value) {
                       ref.read(notificationsEnabledProvider.notifier).set(value);
                       if (!value) {
@@ -1517,7 +1411,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF85858B),
                 ),
               ),
             ),
@@ -1530,7 +1424,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 ignoring: !notifEnabled,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                    color: isDark ? const Color(0xFF161618) : const Color(0xFFF5F5F6),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -1547,7 +1441,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                         padding: const EdgeInsets.only(left: 60),
                         child: Divider(
                           height: 1,
-                          color: isDark ? const Color(0xFF38383A) : const Color(0xFFE5E5EA),
+                          color: isDark ? const Color(0xFF26262A) : const Color(0xFFE6E6E8),
                         ),
                       ),
                       _buildNotifOption(
@@ -1577,7 +1471,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                  color: isDark ? const Color(0xFF161618) : const Color(0xFFF5F5F6),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1585,7 +1479,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                     Icon(
                       CupertinoIcons.settings,
                       size: 20,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF85858B),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1593,14 +1487,14 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                         S.of(context).goToSystemSettings,
                         style: TextStyle(
                           fontSize: 16,
-                          color: isDark ? Colors.white : Colors.black,
+                          color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                         ),
                       ),
                     ),
                     Icon(
                       CupertinoIcons.chevron_right,
                       size: 16,
-                      color: const Color(0xFF8E8E93),
+                      color: const Color(0xFF85858B),
                     ),
                   ],
                 ),
@@ -1616,7 +1510,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 S.of(context).notificationGuide,
                 style: TextStyle(
                   fontSize: 13,
-                  color: const Color(0xFF8E8E93),
+                  color: const Color(0xFF85858B),
                   height: 1.4,
                 ),
               ),
@@ -1653,7 +1547,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                   title,
                   style: TextStyle(
                     fontSize: 16,
-                    color: isDark ? Colors.white : Colors.black,
+                    color: isDark ? const Color(0xFFF2F2F3) : const Color(0xFF0A0A0A),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1661,7 +1555,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                   subtitle,
                   style: TextStyle(
                     fontSize: 13,
-                    color: const Color(0xFF8E8E93),
+                    color: const Color(0xFF85858B),
                   ),
                 ),
               ],
@@ -1669,7 +1563,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
           ),
           CupertinoSwitch(
             value: value,
-            activeColor: const Color(0xFF30D158),
+            activeColor: const Color(0xFF1A1AFF),
             onChanged: onChanged,
           ),
         ],

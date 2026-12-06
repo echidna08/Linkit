@@ -35,6 +35,15 @@ class S {
   String get folder => _isEn ? 'Folder' : '폴더';
   String get folders => _isEn ? 'Folders' : '폴더';
   String get allTab => _isEn ? 'All' : '전체';
+  String get recentlySaved => _isEn ? 'RECENTLY SAVED' : '최근 저장';
+  String get foldersLabel => _isEn ? 'FOLDERS' : '폴더';
+  String homeSummary(int links, int folders) => _isEn
+      ? '$links links in $folders folders'
+      : '링크 $links개 · 폴더 $folders개';
+  String allSummary(int links, int images) => _isEn
+      ? '$links links · $images images'
+      : '링크 $links개 · 이미지 $images개';
+  String get customOrder => _isEn ? 'Custom' : '직접 정렬';
   String get undo => _isEn ? 'Undo' : '실행 취소';
   String get color => _isEn ? 'Color' : '색상';
   String get icon => _isEn ? 'Icon' : '아이콘';

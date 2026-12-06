@@ -110,7 +110,7 @@ const _starColors = [
   Color(0xFFFFA500),
   Color(0xFFFFE4B5),
   Color(0xFFFFF8DC),
-  Color(0xFFFFCC00),
+  Color(0xFF1A1AFF),
 ];
 
 class _StarParticlePainter extends CustomPainter {

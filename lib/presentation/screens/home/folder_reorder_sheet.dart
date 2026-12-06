@@ -33,7 +33,7 @@ class _FolderReorderSheetState extends ConsumerState<FolderReorderSheet> {
       height: screenHeight * 0.7,
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Column(
         children: [
@@ -148,8 +148,8 @@ class _ReorderableFolderTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(12),
+        color: isDark ? const Color(0xFF202024) : const Color(0xFFF5F5F6),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -158,7 +158,7 @@ class _ReorderableFolderTile extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: folderColor.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Icon(
             FolderIcons.getIcon(folder.iconName),

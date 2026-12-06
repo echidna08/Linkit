@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/link_item.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/path_utils.dart';
 import '../../l10n/app_localizations.dart';
 import '../../presentation/providers/tag_provider.dart';
@@ -24,8 +25,7 @@ class LinkCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final allTags = ref.watch(tagsProvider);
     final linkTags = link.tagIds
         .map((id) {
@@ -38,144 +38,142 @@ class LinkCard extends ConsumerWidget {
         .whereType<dynamic>()
         .toList();
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Padding(
-          padding: const EdgeInsets.all(16), // 충분한 터치 영역 확보
-          child: Row(
+    final c = AppInk.of(context);
+    final hasDescription =
+        link.description != null && link.description!.isNotEmpty;
+
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kGutter),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: c.line)),
+          ),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 썸네일
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 72,
-                  height: 72,
-                  child: _buildThumbnail(isDark),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // 텍스트 정보
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              // 윗줄: 제목·설명과 썸네일
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            link.title,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 2,
+                        Text(
+                          link.title,
+                          style: InkType.title(c.ink),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (hasDescription) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            link.description!,
+                            style: InkType.meta(c.ink2).copyWith(fontSize: 14),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: onLongPress,
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 4, bottom: 8),
-                            child: Icon(
-                              CupertinoIcons.ellipsis,
-                              size: 18,
-                              color: theme.colorScheme.onSurface.withOpacity(0.4),
-                            ),
-                          ),
-                        ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    if (link.description != null && link.description!.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
+                  ),
+                  const SizedBox(width: 16),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: _buildThumbnail(isDark),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              // 아랫줄: 주소·날짜, 오른쪽 끝에 더 보기
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                      if (link.isFavorite)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Icon(
+                            CupertinoIcons.star_fill,
+                            size: 11,
+                            color: c.accent,
+                          ),
+                        ),
+                      Flexible(
                         child: Text(
-                          link.description!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                          link.domain ?? link.url,
+                          style: InkType.meta(c.accent).copyWith(
+                            decoration: TextDecoration.underline,
+                            decorationColor: c.accent.withOpacity(0.45),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.link,
-                          size: 14,
-                          color: theme.colorScheme.primary.withOpacity(0.7),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            link.domain ?? link.url,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary.withOpacity(0.8),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (link.isFavorite)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Icon(
-                              CupertinoIcons.star_fill,
-                              size: 12,
-                              color: const Color(0xFFFFCC00),
-                            ),
-                          ),
-                        if (_hasReminder)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Icon(
-                              CupertinoIcons.bell_fill,
-                              size: 12,
-                              color: theme.colorScheme.primary.withOpacity(0.7),
-                            ),
-                          ),
-                        Text(
-                          _formatDate(context, link.createdAt),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.4),
-                            fontSize: 12,
-                          ),
+                      Text(
+                        '  ·  ${_formatDate(context, link.createdAt)}',
+                        style: InkType.meta(c.ink3),
+                      ),
+                      if (_hasReminder)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Icon(CupertinoIcons.bell, size: 12, color: c.ink2),
                         ),
                       ],
                     ),
-                    if (linkTags.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: linkTags.map((tag) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Color(tag.colorValue).withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              tag.name,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(tag.colorValue),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          )).toList(),
-                        ),
+                  ),
+                  GestureDetector(
+                    onTap: onLongPress,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 24, top: 4, bottom: 4),
+                      child: Icon(
+                        CupertinoIcons.ellipsis,
+                        size: 18,
+                        color: c.ink3,
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ),
+              if (linkTags.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: linkTags
+                        .map((tag) => Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: Color(tag.colorValue),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  tag.name,
+                                  style: InkType.meta(c.ink2)
+                                      .copyWith(fontSize: 12),
+                                ),
+                              ],
+                            ))
+                        .toList(),
+                  ),
+                ),
             ],
           ),
         ),
@@ -245,18 +243,29 @@ class LinkCard extends ConsumerWidget {
   }
 
   Widget _buildPlaceholder(bool isDark) {
-    // iOS 시스템 회색 사용
+    final c = isDark ? AppInk.dark : AppInk.light;
+    final host = link.domain ?? '';
+    final initial = host.isNotEmpty
+        ? host.replaceFirst('www.', '').characters.first.toUpperCase()
+        : '';
     return Container(
-      color: isDark 
-        ? const Color(0xFF2C2C2E)  // systemGray5Dark
-        : const Color(0xFFE5E5EA),  // systemGray5Light
-      child: Center(
-        child: Icon(
-          link.isImage ? Icons.image : Icons.link,
-          color: const Color(0xFF8E8E93), // systemGray
-          size: 28,
-        ),
-      ),
+      color: c.fill,
+      alignment: Alignment.center,
+      child: initial.isEmpty || link.isImage
+          ? Icon(
+              link.isImage ? CupertinoIcons.photo : CupertinoIcons.link,
+              color: c.ink3,
+              size: 22,
+            )
+          : Text(
+              initial,
+              style: TextStyle(
+                fontFamily: 'Pretendard',
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: c.ink3,
+              ),
+            ),
     );
   }
 

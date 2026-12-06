@@ -82,7 +82,7 @@ class _SuccessOverlayContentState extends State<_SuccessOverlayContent>
           width: 160,
           height: 160,
           decoration: BoxDecoration(
-            color: const Color(0xFF2C2C2E),
+            color: const Color(0xFF202024),
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -91,7 +91,7 @@ class _SuccessOverlayContentState extends State<_SuccessOverlayContent>
               const Icon(
                 CupertinoIcons.checkmark_circle_fill,
                 size: 48,
-                color: Color(0xFF30D158),
+                color: Color(0xFF1F9D55),
               ),
               const SizedBox(height: 12),
               Text(

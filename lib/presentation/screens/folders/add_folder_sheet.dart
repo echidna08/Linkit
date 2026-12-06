@@ -1,9 +1,12 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/folder.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers/folder_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../widgets/ink_widgets.dart';
 
 class AddFolderSheet extends ConsumerStatefulWidget {
   final Folder? folder;
@@ -42,12 +45,13 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = AppInk.of(context);
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       padding: EdgeInsets.only(bottom: bottomPadding),
       child: SafeArea(
@@ -57,166 +61,144 @@ class _AddFolderSheetState extends ConsumerState<AddFolderSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 핸들
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.onSurface.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              // 타이틀
+              const Center(child: SheetGrabber()),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(kGutter, 8, kGutter, 0),
                 child: Text(
                   _isEditing ? S.of(context).editFolder : S.of(context).newFolder,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: InkType.display(c.ink).copyWith(fontSize: 28),
                 ),
               ),
               const SizedBox(height: 16),
-              // 미리보기
-              Center(
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: FolderColors.colors[_selectedColorIndex].withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    FolderIcons.getIcon(_selectedIcon),
-                    color: FolderColors.colors[_selectedColorIndex],
-                    size: 40,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // 이름 입력
+              // 이름: 목록에 보일 모습 그대로 (아이콘 + 큰 글씨)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _nameController,
-                  decoration: InputDecoration(
-                    labelText: S.of(context).folderName,
-                    hintText: S.of(context).enterFolderName,
-                  ),
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => setState(() {}),
+                padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                child: Row(
+                  children: [
+                    Icon(
+                      FolderIcons.getIcon(_selectedIcon),
+                      color: FolderColors.colors[_selectedColorIndex],
+                      size: 22,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: TextField(
+                        controller: _nameController,
+                        style: InkType.headline(c.ink),
+                        cursorColor: c.accent,
+                        decoration: InputDecoration(
+                          hintText: S.of(context).enterFolderName,
+                          hintStyle: InkType.headline(c.ink3)
+                              .copyWith(fontWeight: FontWeight.w400),
+                        ),
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               // 색상 선택
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  S.of(context).color,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                child: Text(S.of(context).color, style: InkType.label(c.ink3)),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               SizedBox(
-                height: 48,
+                height: 44,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: kGutter - 8),
                   itemCount: FolderColors.colors.length,
                   itemBuilder: (context, index) {
                     final color = FolderColors.colors[index];
                     final isSelected = index == _selectedColorIndex;
                     return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => setState(() => _selectedColorIndex = index),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(12),
-                          border: isSelected
-                              ? Border.all(color: Colors.white, width: 3)
-                              : null,
-                          boxShadow: isSelected
-                              ? [BoxShadow(color: color.withOpacity(0.5), blurRadius: 8)]
-                              : null,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            width: 30,
+                            height: 30,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected ? c.ink : Colors.transparent,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
                         ),
-                        child: isSelected
-                            ? const Icon(Icons.check, color: Colors.white, size: 24)
-                            : null,
                       ),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               // 아이콘 선택
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  S.of(context).icon,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                child: Text(S.of(context).icon, style: InkType.label(c.ink3)),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: kGutter - 10),
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
                   children: FolderIcons.icons.entries.map((entry) {
                     final isSelected = entry.key == _selectedIcon;
                     return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => setState(() => _selectedIcon = entry.key),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? FolderColors.colors[_selectedColorIndex].withOpacity(0.15)
-                              : theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: isSelected
-                              ? Border.all(
-                                  color: FolderColors.colors[_selectedColorIndex],
-                                  width: 2,
-                                )
-                              : null,
-                        ),
-                        child: Icon(
-                          entry.value,
-                          color: isSelected
-                              ? FolderColors.colors[_selectedColorIndex]
-                              : theme.colorScheme.onSurface.withOpacity(0.6),
-                          size: 24,
+                      child: SizedBox(
+                        width: 46,
+                        height: 46,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              entry.value,
+                              color: isSelected ? c.ink : c.ink3,
+                              size: 22,
+                            ),
+                            const SizedBox(height: 5),
+                            Container(
+                              width: 16,
+                              height: 2,
+                              color: isSelected ? c.accent : Colors.transparent,
+                            ),
+                          ],
                         ),
                       ),
                     );
                   }).toList(),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               // 저장 버튼
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ElevatedButton(
-                  onPressed: _nameController.text.trim().isEmpty || _isLoading
-                      ? null
-                      : _saveFolder,
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(_isEditing ? S.of(context).edit : S.of(context).add),
+                padding: const EdgeInsets.symmetric(horizontal: kGutter),
+                child: SizedBox(
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _nameController.text.trim().isEmpty || _isLoading
+                        ? null
+                        : _saveFolder,
+                    child: _isLoading
+                        ? CupertinoActivityIndicator(color: c.paper)
+                        : Text(_isEditing ? S.of(context).edit : S.of(context).add),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
